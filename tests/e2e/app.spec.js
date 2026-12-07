@@ -50,9 +50,9 @@ test('OAuth PKCE sign-in opens the demo account; no token in localStorage', asyn
   await boot(page);
   await signIn(page);
   await expect(page.locator('[data-balance]')).toHaveText('$10,000.00');
-  const stored = await page.evaluate(() => ({ local: JSON.stringify(localStorage), session: sessionStorage.getItem('decima.auth') }));
+  const stored = await page.evaluate(() => ({ local: JSON.stringify(localStorage), session: sessionStorage.getItem('decima.test.auth') }));
   expect(stored.local).not.toContain('ory_at_');
-  expect(stored.session).toContain('ory_at_');
+  expect(stored.session).toContain('ory_at_'); // the test server's sign-in, kept under its own key
   await expect.poll(() => page.evaluate(() => window.__mock.sent.some((s) => s.kind === 'trading'))).toBe(true);
   const legacy = await page.evaluate(() => window.__mock.sent.some((s) => 'authorize' in s.req));
   expect(legacy).toBe(false);
@@ -276,4 +276,16 @@ test('a hanging trading-connection call times out and is retried', async ({ page
   await boot(page, { mock: { hangOtp: 1 } });
   await signIn(page);
   await expect.poll(() => page.evaluate(() => window.__mock.sent.some((s) => s.kind === 'trading')), { timeout: 20000 }).toBe(true);
+});
+
+test('real money turned on in test mode stays off for real Deriv in the same tab', async ({ page }) => {
+  await boot(page);
+  await page.goto('/?mock=1#/settings');
+  await page.getByRole('switch', { name: 'Allow real-money play' }).click();
+  await page.getByRole('button', { name: 'Turn on real money' }).click();
+  await expect(page.getByRole('switch', { name: 'Allow real-money play' })).toHaveAttribute('aria-checked', 'true');
+  await page.route('https://api.derivws.com/**', (r) => r.abort());
+  await page.goto('/#/settings');
+  await expect(page.getByRole('switch', { name: 'Allow real-money play' })).toHaveAttribute('aria-checked', 'false');
+  expect(await page.evaluate(() => sessionStorage.getItem('decima.realAllowed'))).toBeNull();
 });

@@ -2,7 +2,10 @@
 
 const SETTINGS = 'decima.settings';
 const HISTORY = 'decima.history.';
-const REAL = 'decima.realAllowed'; // sessionStorage: real-money play resets to off in every new tab
+// sessionStorage: real-money play resets to off in every new tab. The local test server uses its own key,
+// so turning it on there never carries over to real Deriv in the same tab.
+let REAL = 'decima.realAllowed';
+export const useTestKeys = () => { REAL = 'decima.test.realAllowed'; };
 
 const defaults = { clientId: '', relayUrl: '', speed: 'normal', markets: {}, picks: {}, stakes: {} };
 

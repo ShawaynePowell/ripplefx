@@ -20,7 +20,7 @@ const LOCAL = ['localhost', '127.0.0.1'].includes(location.hostname);
 // Only while ?mock=1 is in the address: a plain localhost URL always talks to real Deriv.
 sessionStorage.removeItem('decima.mock'); // older builds kept test mode on for the whole tab
 const MOCK = LOCAL && new URLSearchParams(location.search).get('mock') === '1';
-if (MOCK) await import('/mock/deriv-mock.js');
+if (MOCK) { await import('/mock/deriv-mock.js'); Auth.useTestKeys(); Store.useTestKeys(); }
 
 const listeners = new Set();
 const app = {
@@ -134,7 +134,7 @@ async function connect() {
     const accounts = await app.deriv.useAuth(Auth.headersFor(auth));
     app.accounts = accounts.filter((a) => a.status !== 'disabled');
     if (!app.accounts.length) throw new Error('Deriv returned no trading accounts for this sign-in.');
-    const savedId = sessionStorage.getItem('decima.account');
+    const savedId = sessionStorage.getItem(MOCK ? 'decima.test.account' : 'decima.account');
     const pick = app.accounts.find((a) => a.account_id === savedId) || app.accounts.find((a) => a.account_type === 'demo') || app.accounts[0];
     await useAccount(pick);
   } catch (e) {
@@ -153,7 +153,7 @@ async function connect() {
 
 async function useAccount(acct) {
   app.account = acct; app.balance = Number(acct.balance);
-  sessionStorage.setItem('decima.account', acct.account_id);
+  sessionStorage.setItem(MOCK ? 'decima.test.account' : 'decima.account', acct.account_id);
   app.history = Store.loadHistory(acct.account_id);
   app.changed();
   try { await app.deriv.useAccount(acct); } catch (e) { app.toast(`Could not open trading on this account: ${e.message}`, 'err'); }
@@ -175,7 +175,7 @@ function openAccounts() {
 function signOut() {
   Auth.signOut(); app.deriv.signOut();
   app.account = null; app.accounts = []; app.balance = null;
-  sessionStorage.removeItem('decima.account');
+  sessionStorage.removeItem(MOCK ? 'decima.test.account' : 'decima.account');
   app.changed(); route();
 }
 
