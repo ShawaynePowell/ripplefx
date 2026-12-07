@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Mock Deriv sign-in</title>
+<style>body{font-family:system-ui;background:#111;color:#eee;display:grid;place-items:center;min-height:100vh;margin:0}main{max-width:340px;padding:24px;border-radius:16px;background:#222}button{width:100%;padding:12px;border-radius:10px;border:0;background:#ff444f;color:#fff;font-weight:700;margin-top:12px}</style></head>
+<body><main>
+<h1 style="font-size:18px">Mock Deriv sign-in</h1>
+<p>Local test server only. This stands in for auth.deriv.com.</p>
+<p id="info"></p>
+<button id="ok" type="button">Allow</button>
+</main>
+<script>
+  const q = new URLSearchParams(location.search);
+  const ok = q.get('response_type') === 'code' && q.get('code_challenge_method') === 'S256' && (q.get('code_challenge') || '').length >= 43 && q.get('state') && q.get('client_id');
+  document.getElementById('info').textContent = ok ? `App ${q.get('client_id')} asks for: ${q.get('scope')}` : 'Bad request: missing PKCE or state.';
+  document.getElementById('ok').onclick = () => {
+    if (!ok) return;
+    const back = new URL(q.get('redirect_uri'));
+    back.searchParams.set('code', 'mockcode-' + Math.random().toString(36).slice(2));
+    back.searchParams.set('state', q.get('state'));
+    location.assign(back.toString());
+  };
+</script></body></html>

@@ -1,0 +1,57 @@
+// Screenshots of every screen against the local mock: node tools/screens.mjs [outDir]
+import { chromium } from 'playwright';
+import { spawn } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { dirname, join } from 'node:path';
+const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+const out = process.argv[2] || join(root, 'design/shots/app');
+const srv = spawn('node', [join(root, 'tools/serve.mjs'), '5183'], { stdio: 'ignore' });
+await new Promise((r) => setTimeout(r, 500));
+const b = await chromium.launch();
+const p = await b.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
+p.on('pageerror', (e) => console.log('pageerror:', e.message));
+await p.addInitScript(() => { window.__mockConfig = { tickMs: 300 }; });
+const shot = (n) => p.screenshot({ path: join(out, `${n}.png`) });
+await p.goto('http://localhost:5183/?mock=1');
+await p.waitForTimeout(1800);
+await shot('01-lobby');
+await p.getByRole('button', { name: 'Sign in' }).first().click();
+await p.waitForTimeout(400);
+await shot('02-sign-in');
+await p.getByRole('button', { name: 'Sign in with Deriv' }).click();
+await p.getByRole('button', { name: 'Allow' }).click();
+await p.locator('.bal .acct').waitFor();
+await p.waitForTimeout(800);
+const play = async (game, prep, mid = 0) => {
+  await p.goto(`http://localhost:5183/#/t/${game}`);
+  await p.waitForTimeout(900);
+  if (prep) await prep();
+  await p.locator('.slip .play').click();
+  if (mid) { await p.waitForTimeout(mid); await shot(`${game}-spinning`); }
+  await p.locator('.banner.show').waitFor({ timeout: 20000 });
+  await p.waitForTimeout(500);
+  await shot(`${game}-result`);
+};
+await play('wheel', null, 900);
+await play('eggs', async () => { await p.evaluate(() => { window.__mock.cfg.nextDigits = Array(10).fill(7); }); }, 500);
+await play('coin', null, 700);
+await play('reels', null, 1200);
+await play('balloon', null, 1500);
+await play('rope', null, 1500);
+// auto-play running
+await p.goto('http://localhost:5183/#/t/wheel');
+await p.waitForTimeout(800);
+await p.locator('.slip .auto').click();
+await p.waitForTimeout(400);
+await shot('auto-setup');
+await p.locator('input[name="rounds"]').fill('5');
+await p.getByRole('button', { name: 'Start auto-play' }).click();
+await p.waitForTimeout(6500);
+await shot('auto-running');
+await p.locator('.slip .auto.stop').click().catch(() => {});
+await p.waitForTimeout(4000);
+await p.goto('http://localhost:5183/#/history'); await p.waitForTimeout(500); await shot('history');
+await p.goto('http://localhost:5183/#/settings'); await p.waitForTimeout(500); await shot('settings');
+await p.goto('http://localhost:5183/#/odds'); await p.waitForTimeout(500); await shot('odds');
+await b.close(); srv.kill();
+console.log('done');

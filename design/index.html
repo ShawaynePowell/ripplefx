@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Decima: design direction</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700;900&family=Onest:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --aubergine: #2A0F24;
+    --plum: #40183A;
+    --plum-2: #57234F;
+    --marigold: #F5B427;
+    --marigold-deep: #C98A0C;
+    --mint: #5ED3B4;
+    --rose: #FF5C7A;
+    --porcelain: #FFF4E0;
+    --muted: #C9A9BF;
+    --display: 'Unbounded', system-ui, sans-serif;
+    --body: 'Onest', system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  body { font-family: var(--body); background: #1A0816; color: var(--porcelain); padding: 48px 32px 80px; }
+  h1, h2, h3 { font-family: var(--display); font-weight: 700; }
+  .board { max-width: 1320px; margin: 0 auto; }
+
+  /* Brand board */
+  .brand { display: grid; grid-template-columns: 1.1fr 1fr 1fr; gap: 28px; margin-bottom: 56px; align-items: start; }
+  .wordmark { display: flex; align-items: center; gap: 14px; }
+  .token { width: 64px; height: 64px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #FFD86B, var(--marigold) 45%, var(--marigold-deep)); display: grid; place-items: center; box-shadow: inset 0 -4px 0 rgba(0,0,0,.18), 0 0 0 4px var(--plum-2); font-family: var(--display); font-weight: 900; color: var(--aubergine); font-size: 22px; }
+  .wordmark h1 { font-size: 64px; font-weight: 900; letter-spacing: -0.03em; }
+  .tagline { margin-top: 14px; font-size: 18px; color: var(--muted); max-width: 30ch; line-height: 1.45; }
+  .panel h2 { font-size: 15px; font-weight: 500; color: var(--muted); margin-bottom: 14px; font-family: var(--body); }
+  .swatches { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .sw { border-radius: 14px; padding: 46px 10px 10px; font-size: 12px; line-height: 1.35; border: 1px solid rgba(255,244,224,.12); }
+  .sw b { display: block; font-size: 13px; }
+  .type-a { font-family: var(--display); font-weight: 900; font-size: 54px; line-height: 1; letter-spacing: -0.02em; }
+  .type-b { font-size: 16px; line-height: 1.5; margin-top: 12px; color: var(--muted); }
+
+  .phones { display: flex; gap: 36px; justify-content: center; flex-wrap: wrap; }
+  .phone-wrap { display: flex; flex-direction: column; gap: 14px; align-items: center; }
+  .phone-wrap > p { color: var(--muted); font-size: 14px; }
+  .phone { width: 390px; height: 844px; border-radius: 48px; background: var(--aubergine); overflow: hidden; position: relative; box-shadow: 0 0 0 10px #0d040b, 0 0 0 11px #3b1835, 0 40px 80px rgba(0,0,0,.5); display: flex; flex-direction: column; }
+  .notch { height: 44px; flex: none; }
+
+  /* App chrome */
+  .top { display: flex; align-items: center; justify-content: space-between; padding: 6px 18px 12px; }
+  .mini-mark { display: flex; align-items: center; gap: 8px; font-family: var(--display); font-weight: 900; font-size: 20px; letter-spacing: -0.02em; }
+  .mini-mark .token { width: 28px; height: 28px; font-size: 10px; box-shadow: inset 0 -2px 0 rgba(0,0,0,.18); }
+  .bal { display: flex; align-items: center; gap: 8px; background: var(--plum); padding: 7px 8px 7px 12px; border-radius: 999px; font-weight: 600; font-size: 14px; font-variant-numeric: tabular-nums; }
+  .acct { background: rgba(94,211,180,.16); color: var(--mint); font-size: 12px; padding: 3px 9px; border-radius: 999px; }
+  .scroll { flex: 1; overflow: hidden; padding: 0 16px; }
+
+  /* Lobby hero: the live digit */
+  .live { background: var(--plum); border-radius: 28px; padding: 18px 18px 16px; position: relative; overflow: hidden; }
+  .live .mkt { display: flex; justify-content: space-between; font-size: 13px; color: var(--muted); }
+  .price { margin-top: 6px; font-family: var(--display); font-weight: 500; font-size: 26px; font-variant-numeric: tabular-nums; display: flex; align-items: flex-end; gap: 2px; }
+  .price .last { font-weight: 900; font-size: 92px; line-height: .8; color: var(--marigold); margin-left: 4px; text-shadow: 0 6px 0 var(--marigold-deep); }
+  .live .note { font-size: 13px; color: var(--muted); margin-top: 14px; }
+  .strip { display: flex; gap: 4px; margin-top: 10px; }
+  .strip span { flex: 1; height: 26px; border-radius: 7px; display: grid; place-items: center; font-size: 12px; font-weight: 700; background: var(--plum-2); color: var(--muted); }
+  .strip span.e { background: rgba(94,211,180,.18); color: var(--mint); }
+  .strip span:last-child { background: var(--marigold); color: var(--aubergine); }
+
+  .sec { display: flex; justify-content: space-between; align-items: baseline; margin: 22px 2px 10px; }
+  .sec h3 { font-size: 17px; }
+  .sec a { color: var(--muted); font-size: 13px; text-decoration: none; }
+
+  .games { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .game { border-radius: 24px; padding: 14px; position: relative; overflow: hidden; min-height: 150px; display: flex; flex-direction: column; justify-content: flex-end; }
+  .game.wide { grid-column: span 2; min-height: 132px; }
+  .game h4 { font-family: var(--display); font-weight: 700; font-size: 16px; line-height: 1.15; position: relative; }
+  .game .k { font-size: 12px; margin-top: 4px; opacity: .8; position: relative; }
+  .game .art { position: absolute; }
+  .g-wheel { background: var(--marigold); color: var(--aubergine); }
+  .g-eggs { background: var(--mint); color: var(--aubergine); }
+  .g-coin { background: var(--plum-2); }
+  .g-reels { background: var(--rose); color: var(--aubergine); }
+
+  .nav { flex: none; display: flex; justify-content: space-around; padding: 10px 0 26px; background: var(--aubergine); border-top: 1px solid rgba(255,244,224,.08); font-size: 12px; color: var(--muted); }
+  .nav div { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+  .nav i { width: 22px; height: 22px; border-radius: 7px; border: 2px solid currentColor; display: block; }
+  .nav .on { color: var(--marigold); }
+
+  /* Game screen */
+  .gbar { display: flex; align-items: center; gap: 12px; padding: 4px 16px 8px; }
+  .back { width: 38px; height: 38px; border-radius: 50%; background: var(--plum); display: grid; place-items: center; font-size: 18px; }
+  .gbar h3 { font-size: 17px; flex: 1; }
+  .chip { background: var(--plum); border-radius: 999px; padding: 7px 12px; font-size: 13px; color: var(--muted); }
+  .stage { position: relative; display: grid; place-items: center; padding: 6px 0 4px; }
+  .pointer { position: absolute; top: 0; left: 50%; transform: translateX(-50%); width: 0; height: 0; border-left: 14px solid transparent; border-right: 14px solid transparent; border-top: 26px solid var(--porcelain); filter: drop-shadow(0 3px 0 rgba(0,0,0,.3)); z-index: 2; }
+  .hub { position: absolute; width: 96px; height: 96px; border-radius: 50%; background: var(--aubergine); display: grid; place-items: center; box-shadow: 0 0 0 6px var(--plum-2); }
+  .hub b { font-family: var(--display); font-weight: 900; font-size: 50px; color: var(--marigold); line-height: 1; }
+  .hub small { font-size: 10px; color: var(--muted); position: absolute; bottom: 14px; }
+
+  .slip { flex: 1; background: var(--plum); border-radius: 30px 30px 0 0; padding: 16px 16px 0; display: flex; flex-direction: column; gap: 12px; }
+  .seg { display: grid; grid-template-columns: 1fr 1fr; background: var(--aubergine); border-radius: 16px; padding: 4px; }
+  .seg div { text-align: center; padding: 10px; border-radius: 12px; font-weight: 600; font-size: 15px; color: var(--muted); }
+  .seg .on { background: var(--marigold); color: var(--aubergine); }
+  .digits { display: grid; grid-template-columns: repeat(10, 1fr); gap: 4px; }
+  .digits div { aspect-ratio: 1/1.15; border-radius: 10px; background: var(--aubergine); display: grid; place-items: center; font-family: var(--display); font-weight: 700; font-size: 15px; color: var(--muted); }
+  .digits .on { background: var(--porcelain); color: var(--aubergine); }
+  .digits .win { color: var(--marigold); box-shadow: inset 0 0 0 2px rgba(245,180,39,.45); }
+
+  .odds { display: grid; grid-template-columns: repeat(3, 1fr); background: var(--aubergine); border-radius: 16px; padding: 10px 4px; }
+  .odds div { text-align: center; }
+  .odds b { display: block; font-family: var(--display); font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .odds span { font-size: 11px; color: var(--muted); }
+  .cost { font-size: 12px; color: var(--muted); text-align: center; margin-top: -4px; }
+  .cost b { color: var(--rose); font-weight: 600; }
+
+  .stake { display: flex; gap: 8px; align-items: center; }
+  .stake .amt { flex: 1; background: var(--aubergine); border-radius: 16px; padding: 10px 14px; }
+  .stake .amt small { font-size: 11px; color: var(--muted); display: block; }
+  .stake .amt b { font-family: var(--display); font-size: 20px; font-variant-numeric: tabular-nums; }
+  .pm { width: 48px; height: 52px; border-radius: 16px; background: var(--plum-2); display: grid; place-items: center; font-size: 22px; font-weight: 600; }
+  .actions { display: flex; gap: 8px; }
+  .play { flex: 1; background: var(--marigold); color: var(--aubergine); border-radius: 20px; padding: 18px; text-align: center; font-family: var(--display); font-weight: 900; font-size: 18px; box-shadow: 0 5px 0 var(--marigold-deep); }
+  .auto { width: 86px; border-radius: 20px; background: var(--plum-2); display: grid; place-items: center; font-weight: 600; font-size: 14px; }
+
+  /* Eggs */
+  .nest { display: grid; grid-template-columns: repeat(5, 1fr); gap: 18px 6px; padding: 22px 18px 18px; margin: 6px 16px 0; border-radius: 28px; background: radial-gradient(ellipse at 50% 120%, #57234F, #40183A 70%); }
+  .egg { display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 11px; color: var(--muted); }
+  .result-banner { margin: 12px 16px 0; background: rgba(94,211,180,.14); border-radius: 18px; padding: 12px 14px; display: flex; justify-content: space-between; align-items: center; }
+  .result-banner b { font-family: var(--display); color: var(--mint); font-size: 17px; }
+  .result-banner span { font-size: 12px; color: var(--muted); }
+  .sheet { position: absolute; left: 0; right: 0; bottom: 0; background: var(--plum); border-radius: 30px 30px 0 0; padding: 10px 16px 30px; box-shadow: 0 -20px 40px rgba(0,0,0,.35); }
+  .grab { width: 40px; height: 5px; border-radius: 9px; background: var(--plum-2); margin: 0 auto 12px; }
+  .sheet h3 { font-size: 17px; margin-bottom: 4px; }
+  .sheet .sub { font-size: 13px; color: var(--muted); margin-bottom: 14px; }
+  .fields { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .field { background: var(--aubergine); border-radius: 16px; padding: 10px 14px; }
+  .field small { font-size: 11px; color: var(--muted); display: block; }
+  .field b { font-family: var(--display); font-size: 18px; font-variant-numeric: tabular-nums; }
+  .run { margin-top: 12px; background: var(--aubergine); border-radius: 16px; padding: 12px 14px; }
+  .run .row { display: flex; justify-content: space-between; font-size: 13px; color: var(--muted); }
+  .run .row b { color: var(--porcelain); font-variant-numeric: tabular-nums; }
+  .bar { height: 8px; border-radius: 9px; background: var(--plum-2); margin: 10px 0 8px; overflow: hidden; }
+  .bar i { display: block; height: 100%; width: 48%; background: var(--mint); border-radius: 9px; }
+  .stop { margin-top: 12px; border-radius: 20px; padding: 16px; text-align: center; font-family: var(--display); font-weight: 900; font-size: 17px; background: var(--rose); color: var(--aubergine); box-shadow: 0 5px 0 #c23a55; }
+</style>
+</head>
+<body>
+<div class="board">
+
+  <section class="brand">
+    <div>
+      <div class="wordmark"><div class="token">10</div><h1>decima</h1></div>
+      <p class="tagline">Ten digits, real ticks. Casino games that settle on Deriv's last digit, with the odds printed on every table.</p>
+    </div>
+    <div class="panel">
+      <h2>Palette: plum lacquer and brass</h2>
+      <div class="swatches">
+        <div class="sw" style="background:#2A0F24"><b>Aubergine</b>#2A0F24 base</div>
+        <div class="sw" style="background:#40183A"><b>Plum</b>#40183A surfaces</div>
+        <div class="sw" style="background:#F5B427;color:#2A0F24"><b>Marigold</b>#F5B427 brand, play</div>
+        <div class="sw" style="background:#5ED3B4;color:#2A0F24"><b>Mint</b>#5ED3B4 wins, demo</div>
+        <div class="sw" style="background:#FF5C7A;color:#2A0F24"><b>Rose</b>#FF5C7A losses, cost</div>
+        <div class="sw" style="background:#FFF4E0;color:#2A0F24"><b>Porcelain</b>#FFF4E0 text</div>
+      </div>
+    </div>
+    <div class="panel">
+      <h2>Type: Unbounded for digits and titles, Onest for reading</h2>
+      <div class="type-a">0123456789</div>
+      <p class="type-b">Unbounded's wide, heavy numerals are the hero of every screen. Onest keeps odds, history and settings plain and easy to read.</p>
+    </div>
+  </section>
+
+  <section class="phones">
+
+    <!-- 1. Lobby -->
+    <div class="phone-wrap">
+      <div class="phone">
+        <div class="notch"></div>
+        <div class="top">
+          <div class="mini-mark"><div class="token">10</div>decima</div>
+          <div class="bal"><span>10,000.00 USD</span><span class="acct">Demo</span></div>
+        </div>
+        <div class="scroll">
+          <div class="live">
+            <div class="mkt"><span>Volatility 100 (1s)</span><span>live</span></div>
+            <div class="price">1,284.5<span class="last">7</span></div>
+            <div class="strip"><span>3</span><span class="e">8</span><span>1</span><span class="e">4</span><span class="e">0</span><span>9</span><span class="e">6</span><span>5</span><span class="e">2</span><span>7</span></div>
+            <p class="note">Every game here settles on this last digit. Green tiles were even.</p>
+          </div>
+
+          <div class="sec"><h3>Tables</h3><a href="#">How the odds work</a></div>
+          <div class="games">
+            <div class="game g-wheel wide">
+              <svg class="art" style="right:-34px;top:-30px" width="190" height="190" viewBox="-100 -100 200 200" id="lobbyWheel"></svg>
+              <h4>Over/Under Wheel</h4><div class="k">Digit over / under, 1 tick</div>
+            </div>
+            <div class="game g-eggs">
+              <svg class="art" style="right:-6px;top:-8px" width="110" height="110" viewBox="0 0 110 110">
+                <ellipse cx="44" cy="62" rx="26" ry="34" fill="#FFF4E0"/><ellipse cx="78" cy="48" rx="22" ry="29" fill="#F5B427"/>
+                <path d="M57 44 l6 6 l5 -7 l6 6 l5 -6 l6 6 l5 -5" stroke="#2A0F24" stroke-width="3" fill="none" stroke-linejoin="round"/>
+              </svg>
+              <h4>Golden Eggs</h4><div class="k">Digit matches / differs</div>
+            </div>
+            <div class="game g-coin">
+              <svg class="art" style="right:8px;top:12px" width="86" height="86" viewBox="0 0 86 86">
+                <ellipse cx="43" cy="43" rx="30" ry="38" fill="#C98A0C"/><ellipse cx="38" cy="43" rx="30" ry="38" fill="#F5B427"/>
+                <text x="38" y="55" text-anchor="middle" font-family="Unbounded" font-weight="900" font-size="30" fill="#2A0F24">2</text>
+              </svg>
+              <h4>Coin Toss</h4><div class="k">Digit even / odd</div>
+            </div>
+            <div class="game g-reels wide">
+              <div class="art" style="right:14px;top:16px;display:flex;gap:5px">
+                <span style="width:34px;height:48px;border-radius:9px;background:#2A0F24;color:#FFF4E0;display:grid;place-items:center;font-family:Unbounded;font-weight:900;font-size:22px">4</span>
+                <span style="width:34px;height:48px;border-radius:9px;background:#2A0F24;color:#FFF4E0;display:grid;place-items:center;font-family:Unbounded;font-weight:900;font-size:22px">9</span>
+                <span style="width:34px;height:48px;border-radius:9px;background:#2A0F24;color:#FFF4E0;display:grid;place-items:center;font-family:Unbounded;font-weight:900;font-size:22px">1</span>
+                <span style="width:34px;height:48px;border-radius:9px;background:#2A0F24;color:#FFF4E0;display:grid;place-items:center;font-family:Unbounded;font-weight:900;font-size:22px">6</span>
+                <span style="width:34px;height:48px;border-radius:9px;background:#FFF4E0;color:#2A0F24;display:grid;place-items:center;font-family:Unbounded;font-weight:900;font-size:22px">8</span>
+              </div>
+              <h4>Five Reels</h4><div class="k">Each reel is a real tick, the last decides</div>
+            </div>
+          </div>
+        </div>
+        <div class="nav"><div class="on"><i></i>Tables</div><div><i></i>History</div><div><i></i>Settings</div></div>
+      </div>
+      <p>Lobby: the live last digit is the hero</p>
+    </div>
+
+    <!-- 2. Wheel -->
+    <div class="phone-wrap">
+      <div class="phone">
+        <div class="notch"></div>
+        <div class="gbar"><div class="back">‹</div><h3>Over/Under Wheel</h3><div class="chip">Vol 100 (1s)</div></div>
+        <div class="stage">
+          <div class="pointer"></div>
+          <svg width="300" height="300" viewBox="-100 -100 200 200" id="bigWheel"></svg>
+          <div class="hub"><b>8</b><small>exit digit</small></div>
+        </div>
+        <div class="slip">
+          <div class="seg"><div class="on">Over</div><div>Under</div></div>
+          <div class="digits">
+            <div>0</div><div>1</div><div>2</div><div>3</div><div>4</div><div class="on">5</div><div class="win">6</div><div class="win">7</div><div class="win">8</div><div class="win">9</div>
+          </div>
+          <div class="odds">
+            <div><b>40%</b><span>win chance</span></div>
+            <div><b>2.43×</b><span>payout</span></div>
+            <div><b>41.2%</b><span>break-even</span></div>
+          </div>
+          <p class="cost">Deriv keeps about <b>$0.28 of every $10</b> staked here, on average.</p>
+          <div class="stake"><div class="pm">−</div><div class="amt"><small>Stake</small><b>$10.00</b></div><div class="pm">+</div></div>
+          <div class="actions"><div class="play">Spin for $10</div><div class="auto">Auto</div></div>
+        </div>
+      </div>
+      <p>A table: pick, see the real odds, spin</p>
+    </div>
+
+    <!-- 3. Eggs + auto-play -->
+    <div class="phone-wrap">
+      <div class="phone">
+        <div class="notch"></div>
+        <div class="gbar"><div class="back">‹</div><h3>Golden Eggs</h3><div class="chip">Vol 25 (1s)</div></div>
+        <div class="nest" id="nest"></div>
+        <div class="result-banner"><b>Differs: won $0.11</b><span>Exit digit 7, you picked 3</span></div>
+        <div class="sheet">
+          <div class="grab"></div>
+          <h3>Auto-play</h3>
+          <p class="sub">Differs from 3. Win chance 90%, payout 1.11×, break-even 90.1%.</p>
+          <div class="fields">
+            <div class="field"><small>Stake per round</small><b>$1.00</b></div>
+            <div class="field"><small>Rounds</small><b>25</b></div>
+            <div class="field"><small>Stop after losing</small><b>$5.00</b></div>
+            <div class="field"><small>Stop after winning</small><b>$3.00</b></div>
+          </div>
+          <div class="run">
+            <div class="row"><span>Round <b>12</b> of 25</span><span>Net <b style="color:var(--rose)">−$0.68</b></span></div>
+            <div class="bar"><i></i></div>
+            <div class="row"><span>11 won, 1 lost</span><span>Staked <b>$12.00</b></span></div>
+          </div>
+          <div class="stop">Stop auto-play</div>
+        </div>
+      </div>
+      <p>Auto-play with stake, rounds, stop-loss and take-profit</p>
+    </div>
+
+  </section>
+</div>
+
+<script>
+  // Wheel: 10 segments, Over 5 range (6-9) lit in marigold.
+  function wheel(svg, { r = 96, lit = [6,7,8,9], rot = 0, colors } = {}) {
+    const ns = 'http://www.w3.org/2000/svg';
+    const g = document.createElementNS(ns, 'g');
+    g.setAttribute('transform', `rotate(${rot})`);
+    for (let i = 0; i < 10; i++) {
+      const a0 = (i * 36 - 90 - 18) * Math.PI / 180, a1 = ((i + 1) * 36 - 90 - 18) * Math.PI / 180;
+      const p = document.createElementNS(ns, 'path');
+      p.setAttribute('d', `M0 0 L${r*Math.cos(a0)} ${r*Math.sin(a0)} A${r} ${r} 0 0 1 ${r*Math.cos(a1)} ${r*Math.sin(a1)} Z`);
+      const on = lit.includes(i);
+      p.setAttribute('fill', on ? colors.on : (i % 2 ? colors.a : colors.b));
+      p.setAttribute('stroke', colors.stroke); p.setAttribute('stroke-width', '2');
+      g.appendChild(p);
+      const am = (i * 36 - 90) * Math.PI / 180;
+      const t = document.createElementNS(ns, 'text');
+      t.setAttribute('x', (r * .76) * Math.cos(am)); t.setAttribute('y', (r * .76) * Math.sin(am) + 6);
+      t.setAttribute('text-anchor', 'middle'); t.setAttribute('font-family', 'Unbounded'); t.setAttribute('font-weight', '900'); t.setAttribute('font-size', '17');
+      t.setAttribute('fill', on ? colors.onText : colors.text);
+      t.setAttribute('transform', `rotate(${i*36} ${(r*.76)*Math.cos(am)} ${(r*.76)*Math.sin(am)})`);
+      t.textContent = i; g.appendChild(t);
+    }
+    const rim = document.createElementNS(ns, 'circle'); rim.setAttribute('r', r); rim.setAttribute('fill', 'none'); rim.setAttribute('stroke', colors.rim); rim.setAttribute('stroke-width', '5');
+    g.appendChild(rim);
+    svg.appendChild(g);
+  }
+  // Exit digit 8 under the pointer: rotate so segment 8 is at top.
+  wheel(document.getElementById('bigWheel'), { rot: -8 * 36, colors: { on: '#F5B427', a: '#57234F', b: '#40183A', stroke: '#2A0F24', text: '#C9A9BF', onText: '#2A0F24', rim: '#F5B427' } });
+  wheel(document.getElementById('lobbyWheel'), { rot: 12, lit: [], colors: { on: '#2A0F24', a: '#2A0F24', b: '#40183A', stroke: '#F5B427', text: '#F5B427', onText: '#F5B427', rim: '#2A0F24' } });
+
+  // Nest of 10 eggs, egg 7 cracked open (the exit digit), egg 3 picked.
+  const nest = document.getElementById('nest');
+  for (let i = 0; i < 10; i++) {
+    const cracked = i === 7, picked = i === 3;
+    const fill = cracked ? '#F5B427' : picked ? '#FFF4E0' : '#57234F';
+    const egg = 'M30 4 C44 4 54 26 54 46 C54 62 43 72 30 72 C17 72 6 62 6 46 C6 26 16 4 30 4 Z';
+    const svg = cracked
+      ? `<svg width="60" height="76" viewBox="0 0 60 76"><path d="M6 44 C6 62 17 72 30 72 C43 72 54 62 54 44 l-6 5 l-6 -7 l-6 6 l-6 -7 l-6 7 l-6 -6 l-6 7 Z" fill="#FFF4E0"/><circle cx="30" cy="52" r="13" fill="#F5B427"/><text x="30" y="58" text-anchor="middle" font-family="Unbounded" font-weight="900" font-size="16" fill="#2A0F24">7</text><path d="M14 30 C16 14 24 4 30 4 C36 4 44 14 46 30 l-6 -5 l-5 6 l-5 -7 l-5 7 l-5 -6 Z" fill="#FFF4E0" transform="translate(-10 -6) rotate(-22 14 30)"/></svg>`
+      : `<svg width="60" height="76" viewBox="0 0 60 76"><path d="${egg}" fill="${fill}"/>${picked ? `<path d="${egg}" fill="none" stroke="#5ED3B4" stroke-width="3" transform="translate(30 38) scale(1.1) translate(-30 -38)"/>` : ''}<path d="M18 22 C20 14 24 10 28 9" stroke="rgba(255,244,224,.35)" stroke-width="3" fill="none" stroke-linecap="round"/><text x="30" y="52" text-anchor="middle" font-family="Unbounded" font-weight="900" font-size="18" fill="${picked ? '#2A0F24' : '#C9A9BF'}">${i}</text></svg>`;
+    nest.insertAdjacentHTML('beforeend', `<div class="egg">${svg}</div>`);
+  }
+</script>
+</body>
+</html>

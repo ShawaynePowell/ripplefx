@@ -1,0 +1,44 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { toResult, AutoPlay } from '../../public/js/play.js';
+import { contractTicks } from '../../public/js/deriv.js';
+
+const poc = { contract_id: 9, status: 'lost', profit: '-1.00', buy_price: '1.00', payout: '1.95', exit_spot: '372.8', entry_spot: '372.91', contract_type: 'DIGITEVEN', underlying_symbol: 'R_100', is_sold: 1,
+  tick_stream: [{ epoch: 10, tick: 372.91 }, { epoch: 12, tick: 372.8 }] };
+
+test('result comes from the settled contract, with pip-aware exit digit', () => {
+  const r = toResult(poc, { stake: 1, symbol: 'R_100' }, { pip: 2 });
+  assert.equal(r.status, 'lost');
+  assert.equal(r.profit, -1);
+  assert.equal(r.exitDigit, 0); // 372.80
+  assert.deepEqual(r.ticks.map((t) => t.digit), [1, 0]);
+});
+
+test('ticks fall back to recorded ticks between entry and exit', () => {
+  const p = { entry_spot_time: 11, exit_spot_time: 15 };
+  const rec = [{ epoch: 10, quote: 1 }, { epoch: 11, quote: 2 }, { epoch: 13, quote: 3 }, { epoch: 15, quote: 4 }, { epoch: 16, quote: 5 }];
+  assert.deepEqual(contractTicks(p, rec).map((t) => t.quote), [2, 3, 4]);
+});
+
+test('auto-play stops on take-profit', async () => {
+  const results = [0.9, 0.9, 0.9, 0.9];
+  const ap = new AutoPlay({ rounds: 10, stake: 1, takeProfit: 2.5 }, { runOne: async () => ({ status: 'won', profit: results.shift(), stake: 1 }) });
+  const s = await ap.run();
+  assert.equal(s.round, 3);
+  assert.match(s.reason, /take-profit/);
+});
+
+test('auto-play stops on stop-loss and on errors', async () => {
+  const ap = new AutoPlay({ rounds: 10, stake: 1, stopLoss: 2 }, { runOne: async () => ({ status: 'lost', profit: -1, stake: 1 }) });
+  assert.equal((await ap.run()).round, 2);
+  const bad = new AutoPlay({ rounds: 3, stake: 1 }, { runOne: async () => { throw new Error('Insufficient balance.'); } });
+  assert.match((await bad.run()).reason, /Insufficient/);
+});
+
+test('auto-play can be stopped by the player', async () => {
+  let ap;
+  ap = new AutoPlay({ rounds: 10, stake: 1 }, { runOne: async () => { ap.stop(); return { status: 'won', profit: 0.5, stake: 1 }; } });
+  const s = await ap.run();
+  assert.equal(s.round, 1);
+  assert.equal(s.reason, 'Stopped by you.');
+});
