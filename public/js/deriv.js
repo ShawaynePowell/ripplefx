@@ -12,10 +12,16 @@ const tidy = (m) => { const s = String(m || '').trim() || 'Deriv returned an err
 
 async function rest(headers, path, method = 'GET') {
   let res;
-  try {
-    res = await fetch(REST + path, { method, headers: { ...headers, ...(method !== 'GET' ? { 'Content-Type': 'application/json' } : {}) }, cache: 'no-store' });
-  } catch {
-    throw new DerivError('Could not reach Deriv. Check your connection and try again.', 'Network');
+  // Deriv sometimes answers an error without CORS headers, which the browser reports as a network failure.
+  // Try up to three times before giving up.
+  for (let attempt = 0; ; attempt++) {
+    try {
+      res = await fetch(REST + path, { method, headers: { ...headers, ...(method !== 'GET' ? { 'Content-Type': 'application/json' } : {}) }, cache: 'no-store' });
+      break;
+    } catch {
+      if (attempt >= 2) throw new DerivError('Could not reach Deriv. Check your connection and try again.', 'Network');
+      await new Promise((r) => setTimeout(r, 700 * (attempt + 1)));
+    }
   }
   const text = await res.text().catch(() => '');
   let body = null;
@@ -71,7 +77,8 @@ export class Socket {
     const ms = [1000, 2000, 4000, 8000, 15000][Math.min(this.tries++, 4)];
     this.set('reconnecting');
     clearTimeout(this.rt);
-    this.rt = setTimeout(() => { if (!this.closed) this.open().catch(() => {}); }, ms);
+    // If getting a fresh trading URL fails (no socket ever opens, so no onclose), keep retrying.
+    this.rt = setTimeout(() => { if (!this.closed) this.open().catch(() => { if (!this.closed && !this.ws) this.retry(); }); }, ms);
   }
   restream() {
     const old = [...this.streams.values()];
@@ -232,7 +239,7 @@ export class Deriv {
 /** The ticks of a settled contract: Deriv's tick_stream if present, else our own recorded ticks between entry and exit. */
 export function contractTicks(poc, recorded = []) {
   const ts = Array.isArray(poc.tick_stream) ? poc.tick_stream : [];
-  if (ts.length) return ts.map((t) => ({ epoch: Number(t.epoch), quote: Number(t.tick ?? t.quote ?? t.tick_display_value) }));
+  if (ts.length) return ts.map((t) => ({ epoch: Number(t.epoch), quote: Number(t.tick_display_value ?? t.tick ?? t.quote) }));
   const a = Number(poc.entry_spot_time || poc.date_start), b = Number(poc.exit_spot_time || poc.date_expiry);
   if (!a || !b) return [];
   return recorded.filter((t) => t.epoch >= a && t.epoch <= b);

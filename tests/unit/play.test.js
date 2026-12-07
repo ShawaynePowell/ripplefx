@@ -42,3 +42,10 @@ test('auto-play can be stopped by the player', async () => {
   assert.equal(s.round, 1);
   assert.equal(s.reason, 'Stopped by you.');
 });
+
+test('real Deriv tick_stream: display value keeps trailing zeros', () => {
+  const r = toResult({ contract_id: 1, status: 'lost', profit: '-1', exit_spot: '2310.00', entry_spot: '2309.64', contract_type: 'PUT',
+    tick_stream: [{ epoch: 1, tick: 2309.64, tick_display_value: '2309.64' }, { epoch: 2, tick: 2310, tick_display_value: '2310.00' }] }, { stake: 1 }, { pip: 2 });
+  assert.deepEqual(r.ticks.map((t) => t.digit), [4, 0]);
+  assert.equal(r.exitDigit, 0);
+});

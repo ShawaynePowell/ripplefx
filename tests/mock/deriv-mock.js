@@ -103,6 +103,7 @@ window.fetch = async (input, init = {}) => {
   if (!ok) return json(401, { errors: [{ status: 401, code: 'InvalidToken', message: 'The token is invalid or has expired.' }], meta });
   if (method === 'GET' && url.pathname === '/trading/v1/options/accounts') return json(200, { data: ACCOUNTS.map((a) => ({ ...a, balance: balances[a.account_id] })), meta });
   const m = url.pathname.match(/^\/trading\/v1\/options\/accounts\/([^/]+)\/otp$/);
+  if (method === 'POST' && m && cfg.failOtp > 0) { cfg.failOtp--; throw new TypeError('Failed to fetch'); }
   if (method === 'POST' && m) {
     const a = ACCOUNTS.find((x) => x.account_id === m[1]);
     if (!a) return json(404, { errors: [{ status: 404, code: 'NotFound', message: 'Account not found' }], meta });

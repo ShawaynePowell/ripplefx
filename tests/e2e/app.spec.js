@@ -223,3 +223,10 @@ test('a refused API token says why', async ({ page }) => {
   await expect(page.locator('.toast.err')).toContainText('app ID');
   await expect(page.getByRole('button', { name: 'Sign in' }).first()).toBeVisible();
 });
+
+test('a failed trading-connection call is retried', async ({ page }) => {
+  await boot(page, { mock: { failOtp: 2 } });
+  await signIn(page);
+  await expect.poll(() => page.evaluate(() => window.__mock.sent.some((s) => s.kind === 'trading')), { timeout: 10000 }).toBe(true);
+  await expect(page.locator('.toast.err')).toHaveCount(0);
+});
