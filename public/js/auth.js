@@ -14,7 +14,8 @@ export async function pkcePair() {
   return { verifier, challenge };
 }
 
-export const redirectUri = () => location.origin + location.pathname;
+// Deriv must send people back to exactly the registered address. On localhost the test-server flag rides along.
+export const redirectUri = () => location.origin + location.pathname + (new URLSearchParams(location.search).get('mock') === '1' ? '?mock=1' : '');
 
 /** Send the browser to Deriv's sign-in page. */
 export async function startOAuth({ clientId, authorizeUrl = `${AUTH_BASE}/auth`, signup = false }) {
@@ -38,7 +39,8 @@ export async function finishOAuth({ tokenUrl = `${AUTH_BASE}/token`, relayUrl = 
   const url = new URL(location.href);
   const code = url.searchParams.get('code'), state = url.searchParams.get('state'), err = url.searchParams.get('error');
   if (!code && !err) return null;
-  history.replaceState(null, '', url.pathname + url.hash); // never leave the code in the address bar
+  for (const k of ['code', 'state', 'error', 'error_description', 'scope']) url.searchParams.delete(k);
+  history.replaceState(null, '', url.pathname + url.search + url.hash); // never leave the code in the address bar
   if (err) throw new Error(`Deriv sign-in was cancelled or refused (${err}).`);
   const saved = JSON.parse(sessionStorage.getItem(PKCE_KEY) || 'null');
   sessionStorage.removeItem(PKCE_KEY);

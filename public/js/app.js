@@ -17,8 +17,9 @@ export const GAMES = [wheel, eggs, coin, reels, balloon, rope];
 
 // Local test server only: ?mock=1 on localhost swaps Deriv for tests/mock-deriv.js. Never on a real host.
 const LOCAL = ['localhost', '127.0.0.1'].includes(location.hostname);
-if (LOCAL && new URLSearchParams(location.search).has('mock')) sessionStorage.setItem('decima.mock', '1');
-const MOCK = LOCAL && sessionStorage.getItem('decima.mock') === '1';
+// Only while ?mock=1 is in the address: a plain localhost URL always talks to real Deriv.
+sessionStorage.removeItem('decima.mock'); // older builds kept test mode on for the whole tab
+const MOCK = LOCAL && new URLSearchParams(location.search).get('mock') === '1';
 if (MOCK) await import('/mock/deriv-mock.js');
 
 const listeners = new Set();
@@ -91,8 +92,9 @@ app.toast = (msg, kind = '') => {
   if (!msg) return;
   const t = h('div', { class: `toast ${kind}` }, msg);
   toastHost.append(t);
-  setTimeout(() => t.classList.add('out'), 3600);
-  setTimeout(() => t.remove(), 4000);
+  const ms = kind === 'err' ? 9000 : 3600; // errors stay long enough to read
+  setTimeout(() => t.classList.add('out'), ms);
+  setTimeout(() => t.remove(), ms + 400);
 };
 
 // ---------- sign-in ----------
@@ -136,7 +138,15 @@ async function connect() {
     const pick = app.accounts.find((a) => a.account_id === savedId) || app.accounts.find((a) => a.account_type === 'demo') || app.accounts[0];
     await useAccount(pick);
   } catch (e) {
-    if (e.status === 401) Auth.signOut();
+    if (e.status === 401) {
+      Auth.signOut();
+      const how = auth.kind === 'pat'
+        ? ' Check the token is copied in full, has the Trade scope, and that the app ID is the one you use with it.'
+        : ' Sign in again.';
+      app.toast(`Deriv refused this sign-in: ${e.message.replace(/\.$/, '')}.${how}`, 'err');
+      app.changed(); route();
+      return;
+    }
     app.toast(e.message, 'err');
   }
 }

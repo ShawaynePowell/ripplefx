@@ -24,7 +24,7 @@ async function signIn(page) {
 
 /** Play one round and check the shown result matches the contract the mock settled. */
 async function playAndCheck(page, game) {
-  await page.goto(`/#/t/${game}`);
+  await page.goto(`/?mock=1#/t/${game}`);
   const play = page.locator('.slip .play');
   await expect(page.locator('.odds b[data-k="payout"]')).toBeVisible();
   await play.click();
@@ -72,7 +72,7 @@ test('Over/Under Wheel lands on the exit digit', async ({ page }) => {
 test('Golden Eggs cracks the egg of the exit digit', async ({ page }) => {
   await boot(page);
   await signIn(page);
-  await page.goto('/#/t/eggs');
+  await page.goto('/?mock=1#/t/eggs');
   await page.getByRole('radio', { name: 'Matches' }).click();
   await page.getByRole('radio', { name: 'Your egg 4' }).click();
   await page.evaluate(() => { window.__mock.cfg.nextDigits = Array(40).fill(4); });
@@ -112,7 +112,7 @@ test('Five Reels stop on the contract ticks, the fifth decides', async ({ page }
 test('Balloon Ride (Rise/Fall) shows Deriv\'s result and fair odds', async ({ page }) => {
   await boot(page);
   await signIn(page);
-  await page.goto('/#/t/balloon');
+  await page.goto('/?mock=1#/t/balloon');
   await expect(page.locator('.odds span').first()).toHaveText('fair chance (est.)');
   await expect(page.locator('.cost')).toContainText('margin');
   await playAndCheck(page, 'balloon');
@@ -132,7 +132,7 @@ test('Tightrope (Touch/No touch) shows Deriv\'s result', async ({ page }) => {
 test('auto-play stops at take-profit and records every round', async ({ page }) => {
   await boot(page);
   await signIn(page);
-  await page.goto('/#/t/eggs'); // Differs 3
+  await page.goto('/?mock=1#/t/eggs'); // Differs 3
   await page.evaluate(() => { window.__mock.cfg.nextDigits = Array(400).fill(8); }); // every round wins
   await page.locator('.slip .auto').click();
   await page.locator('input[name="stake"]').fill('1');
@@ -143,7 +143,7 @@ test('auto-play stops at take-profit and records every round', async ({ page }) 
   const n = await page.evaluate(() => window.__mock.contracts.length);
   expect(n).toBeGreaterThanOrEqual(2);
   expect(n).toBeLessThan(20);
-  await page.goto('/#/history');
+  await page.goto('/?mock=1#/history');
   await expect(page.locator('.rounds li')).toHaveCount(n);
   await expect(page.locator('.rounds li.won')).toHaveCount(n);
 });
@@ -151,7 +151,7 @@ test('auto-play stops at take-profit and records every round', async ({ page }) 
 test('auto-play stop-loss', async ({ page }) => {
   await boot(page);
   await signIn(page);
-  await page.goto('/#/t/eggs');
+  await page.goto('/?mock=1#/t/eggs');
   await page.evaluate(() => { window.__mock.cfg.nextDigits = Array(400).fill(3); }); // Differs 3 loses every time
   await page.locator('.slip .auto').click();
   await page.locator('input[name="stake"]').fill('1');
@@ -168,14 +168,14 @@ test('real account is blocked until real money is turned on in Settings', async 
   await page.locator('.bal').click();
   await page.locator('.acct-row[data-account="real"]').click();
   await expect(page.locator('.bal .acct')).toHaveText('Real');
-  await page.goto('/#/t/wheel');
+  await page.goto('/?mock=1#/t/wheel');
   await expect(page.locator('.slip .play')).toBeDisabled();
   await expect(page.locator('.gate')).toContainText('Real-money play is off');
-  await page.goto('/#/settings');
+  await page.goto('/?mock=1#/settings');
   await page.getByRole('switch', { name: 'Allow real-money play' }).click();
   await expect(page.getByRole('dialog')).toContainText('loses a little on average');
   await page.getByRole('button', { name: 'Keep it off' }).click();
-  await page.goto('/#/t/wheel');
+  await page.goto('/?mock=1#/t/wheel');
   await expect(page.locator('.slip .play')).toBeDisabled();
   expect(await page.evaluate(() => window.__mock.sent.some((s) => s.req.buy))).toBe(false);
 });
@@ -194,10 +194,32 @@ test('API token sign-in works as a fallback', async ({ page }) => {
 test('a refused buy is shown, not faked', async ({ page }) => {
   await boot(page, { mock: { failBuy: 'Trading is not offered for this duration.' } });
   await signIn(page);
-  await page.goto('/#/t/wheel');
+  await page.goto('/?mock=1#/t/wheel');
   await expect(page.locator('.odds b[data-k="payout"]')).toBeVisible();
   await page.locator('.slip .play').click();
   await expect(page.locator('.banner.err')).toHaveText('Trading is not offered for this duration.');
-  await page.goto('/#/history');
+  await page.goto('/?mock=1#/history');
   await expect(page.locator('.rounds li')).toHaveCount(0);
+});
+
+test('test-server mode does not stick once ?mock=1 is gone', async ({ page }) => {
+  await boot(page);
+  await expect(page.locator('.mock-badge')).toBeVisible();
+  await page.route('https://api.derivws.com/**', (r) => r.abort());
+  await page.route('wss://**', (r) => r.abort?.());
+  await page.goto('/');
+  await expect(page.locator('.mark')).toBeVisible();
+  await expect(page.locator('.mock-badge')).toHaveCount(0);
+  expect(await page.evaluate(() => typeof window.__mock)).toBe('undefined');
+});
+
+test('a refused API token says why', async ({ page }) => {
+  await boot(page);
+  await page.getByRole('button', { name: 'Sign in' }).first().click();
+  await page.locator('input[name="token"]').fill('wrong');
+  await page.locator('input[name="appId"]').fill('12345');
+  await page.getByRole('button', { name: 'Sign in with token' }).click();
+  await expect(page.locator('.toast.err')).toContainText('Deriv refused this sign-in');
+  await expect(page.locator('.toast.err')).toContainText('app ID');
+  await expect(page.getByRole('button', { name: 'Sign in' }).first()).toBeVisible();
 });
