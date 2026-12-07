@@ -35,7 +35,7 @@ const app = {
   changed() { for (const fn of listeners) fn(); renderHeader(); },
   recordRound(r) { if (app.account) app.history = Store.addHistory(app.account.account_id, r); },
 };
-window.decima = app; // handy in the console; holds no token
+if (LOCAL) window.decima = app; // console access while developing only (its Deriv client holds the sign-in header)
 
 setSpeed(app.settings.speed === 'fast' ? 0.5 : 1);
 app.deriv.on('balance', (b) => { app.balance = b.balance; renderHeader(); });
@@ -253,7 +253,7 @@ function settingsScreen() {
     if (app.realAllowed()) { Store.setRealAllowed(false); app.changed(); route(); app.toast('Real-money play is off.'); return; }
     const ok = h('button', { class: 'danger', type: 'button', onclick: () => { Store.setRealAllowed(true); app.closeSheet(); app.changed(); route(); app.toast('Real-money play is on for this tab.'); } }, 'Turn on real money');
     app.openSheet('Play with real money?', h('div', {},
-      h('p', {}, 'Every Decima table loses a little on average: Deriv keeps about $1.36 to $5 of every $100 staked, depending on the table. Wins are luck, not skill, and no bot changes that.'),
+      h('p', {}, 'Every Decima table loses a little on average: Deriv keeps from about $1.36 of every $100 on the cheapest digit bets to $6 or more on Tightrope; each table shows its own figure. Wins are luck, not skill, and no bot changes that.'),
       h('p', {}, 'Only stake money you are fine losing. This switch turns itself off when you close the tab.'),
       ok, h('button', { class: 'ghost', type: 'button', onclick: () => app.closeSheet() }, 'Keep it off')));
   }

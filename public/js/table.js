@@ -12,6 +12,7 @@ export function tableScreen(app, game) {
   let stake = Number(S.stakes[game.id] || 1);
   let symbol = S.markets[game.id] || game.market;
   let busy = false, auto = null, quoteSeq = 0, lastOdds = null, stageApi = null, unTick = null;
+  let quoted = null; // the exact spec the shown odds are for: {key, spec}
 
   const ctx = {
     recent: () => app.deriv.ticks[symbol] || [],
@@ -58,9 +59,10 @@ export function tableScreen(app, game) {
     requote();
   }
   function stepStake(dir) {
-    const i = STAKES.findIndex((v) => v >= stake - 1e-9);
-    const next = dir > 0 ? STAKES[Math.min(STAKES.length - 1, (i < 0 ? STAKES.length - 1 : STAKES[i] > stake ? i : i + 1))] : STAKES[Math.max(0, (i < 0 ? STAKES.length : i) - 1)];
-    setStake(next);
+    // Next preset up or down; above the top preset "+" keeps your stake, "−" drops to the top preset.
+    const up = STAKES.find((v) => v > stake + 1e-9);
+    const down = [...STAKES].reverse().find((v) => v < stake - 1e-9);
+    setStake(dir > 0 ? (up ?? stake) : (down ?? STAKES[0]));
   }
   function setStake(v) {
     stake = Math.max(0.35, Math.round(Number(v) * 100) / 100 || 1);
@@ -76,6 +78,7 @@ export function tableScreen(app, game) {
   async function quote() {
     const my = ++quoteSeq;
     const spec = { ...game.spec(pick, ctx), symbol, stake, currency: app.currency() };
+    const key = JSON.stringify([pick, symbol]);
     oddsBox.classList.add('loading');
     try {
       let o;
@@ -89,6 +92,7 @@ export function tableScreen(app, game) {
       }
       if (my !== quoteSeq) return;
       lastOdds = o ? { ...o, stake } : null;
+      quoted = { key, barrier: spec.barrier };
       if (o) renderOdds(o);
     } catch (e) {
       if (my !== quoteSeq) return;
@@ -129,6 +133,7 @@ export function tableScreen(app, game) {
   // ---- one round, animated ----
   async function round() {
     const spec = { ...game.spec(pick, ctx), symbol, stake, currency: app.currency() };
+    if (quoted?.key === JSON.stringify([pick, symbol])) spec.barrier = quoted.barrier; // buy what was priced
     const expected = lastOdds ? Math.round(lastOdds.expected * (spec.stake / lastOdds.stake) * 100) / 100 : null;
     banner.className = 'banner'; banner.textContent = '';
     stageApi.wait(spec);

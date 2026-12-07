@@ -230,3 +230,30 @@ test('a failed trading-connection call is retried', async ({ page }) => {
   await expect.poll(() => page.evaluate(() => window.__mock.sent.some((s) => s.kind === 'trading')), { timeout: 10000 }).toBe(true);
   await expect(page.locator('.toast.err')).toHaveCount(0);
 });
+
+test('stake buttons step through presets and never jump down on "+"', async ({ page }) => {
+  await boot(page);
+  await page.goto('/?mock=1#/t/coin');
+  const input = page.locator('.stake-input');
+  await input.fill('100'); await input.dispatchEvent('change');
+  await page.getByRole('button', { name: 'Raise stake' }).click();
+  await expect(input).toHaveValue('100.00');
+  await page.getByRole('button', { name: 'Lower stake' }).click();
+  await expect(input).toHaveValue('25.00');
+  await input.fill('1'); await input.dispatchEvent('change');
+  await page.getByRole('button', { name: 'Raise stake' }).click();
+  await expect(input).toHaveValue('2.00');
+});
+
+test('Tightrope buys the same barrier it priced', async ({ page }) => {
+  await boot(page);
+  await signIn(page);
+  await page.goto('/?mock=1#/t/rope');
+  await expect(page.locator('.odds b[data-k="payout"]')).toBeVisible();
+  await page.waitForTimeout(1500); // newer ticks arrive after the price
+  const priced = await page.evaluate(() => window.__mock.sent.filter((s) => s.req.proposal && s.req.contract_type === 'NOTOUCH').at(-1).req.barrier);
+  await page.locator('.slip .play').click();
+  await expect(page.locator('.banner.show')).toBeVisible({ timeout: 15000 });
+  const bought = await page.evaluate(() => window.__mock.sent.filter((s) => s.req.buy).at(-1).req.parameters.barrier);
+  expect(bought).toBe(priced);
+});
