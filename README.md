@@ -9,8 +9,8 @@ Every animation lands on the result of Deriv's settled contract, and every table
 | Golden Eggs | DIGITMATCH / DIGITDIFF, 1 tick |
 | Coin Toss | DIGITEVEN / DIGITODD, 1 tick |
 | Five Reels | DIGITOVER / DIGITUNDER, 5 ticks (one reel per tick) |
-| Balloon Ride | CALL / PUT, 5 ticks |
-| Tightrope | ONETOUCH / NOTOUCH, 5 ticks |
+| Peak Race | TICKHIGH / TICKLOW (High/Low Ticks), 5 ticks; Deriv ends a lost race early |
+| Treasure Chests | DIGITMATCH / DIGITDIFF, 1 tick |
 
 ## Run it
 ```

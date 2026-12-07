@@ -10,10 +10,10 @@ import wheel from './games/wheel.js';
 import eggs from './games/eggs.js';
 import coin from './games/coin.js';
 import reels from './games/reels.js';
-import balloon from './games/balloon.js';
-import rope from './games/rope.js';
+import peak from './games/peak.js';
+import chests from './games/chests.js';
 
-export const GAMES = [wheel, eggs, coin, reels, balloon, rope];
+export const GAMES = [wheel, eggs, coin, reels, peak, chests];
 
 // Local test server only: ?mock=1 on localhost swaps Deriv for tests/mock-deriv.js. Never on a real host.
 const LOCAL = ['localhost', '127.0.0.1'].includes(location.hostname);
@@ -185,8 +185,8 @@ const ART = {
   eggs: '<svg viewBox="0 0 110 110"><ellipse cx="44" cy="62" rx="26" ry="34" class="e1"/><ellipse cx="78" cy="48" rx="22" ry="29" class="e2"/><path d="M57 44 l6 6 l5 -7 l6 6 l5 -6 l6 6 l5 -5" class="crack"/></svg>',
   coin: '<svg viewBox="0 0 86 86"><ellipse cx="45" cy="43" rx="30" ry="38" class="c1"/><ellipse cx="39" cy="43" rx="30" ry="38" class="c2"/><text x="39" y="55">2</text></svg>',
   reels: '<div class="mini-reels"><span>4</span><span>9</span><span>1</span><span>6</span><span class="last">8</span></div>',
-  balloon: '<svg viewBox="0 0 120 110"><path d="M8 92 L30 80 L50 86 L70 60 L92 48" class="trail"/><g transform="translate(92 30)"><path d="M0 -24 C16 -24 22 -10 22 0 C22 12 10 20 3 22 L-3 22 C-10 20 -22 12 -22 0 C-22 -10 -16 -24 0 -24 Z" class="env"/><path d="M0 22 C-4 30 4 36 0 44" class="str"/></g></svg>',
-  rope: '<svg viewBox="0 0 140 100"><line x1="0" y1="22" x2="140" y2="22" class="fl"/><path d="M118 0 L118 22 M118 0 L134 5 L118 10 Z" class="flag"/><path d="M6 80 L34 66 L60 72 L88 50 L112 56" class="rope"/><circle cx="88" cy="38" r="5" class="head"/><path d="M88 43 L88 50 M76 46 L100 46" class="body"/></svg>',
+  peak: '<svg viewBox="0 0 150 100"><rect x="8" y="58" width="20" height="36" rx="5" class="c"/><rect x="36" y="30" width="20" height="64" rx="5" class="c top"/><rect x="64" y="66" width="20" height="28" rx="5" class="c"/><rect x="92" y="46" width="20" height="48" rx="5" class="c"/><rect x="120" y="70" width="20" height="24" rx="5" class="c"/><path d="M36 22 L36 12 L41 17 L46 8 L51 17 L56 12 L56 22 Z" class="crown"/></svg>',
+  chests: '<svg viewBox="0 0 120 100"><circle cx="70" cy="40" r="26" class="shine"/><path d="M40 46 C40 30 52 26 70 26 C88 26 100 30 100 46 Z" class="lid" transform="rotate(-24 40 46) translate(-4 -10)"/><rect x="40" y="46" width="60" height="38" rx="5" class="box"/><circle cx="70" cy="44" r="12" class="coin"/><rect x="66" y="46" width="8" height="38" class="strap"/></svg>',
 };
 
 let lobbyOff = null;
@@ -253,7 +253,7 @@ function settingsScreen() {
     if (app.realAllowed()) { Store.setRealAllowed(false); app.changed(); route(); app.toast('Real-money play is off.'); return; }
     const ok = h('button', { class: 'danger', type: 'button', onclick: () => { Store.setRealAllowed(true); app.closeSheet(); app.changed(); route(); app.toast('Real-money play is on for this tab.'); } }, 'Turn on real money');
     app.openSheet('Play with real money?', h('div', {},
-      h('p', {}, 'Every Decima table loses a little on average: Deriv keeps from about $1.36 of every $100 on the cheapest digit bets to $6 or more on Tightrope; each table shows its own figure. Wins are luck, not skill, and no bot changes that.'),
+      h('p', {}, 'Every Decima table loses a little on average: Deriv keeps from about $1.36 of every $100 on the cheapest digit bets to around $6 on Peak Race; each table shows its own figure. Wins are luck, not skill, and no bot changes that.'),
       h('p', {}, 'Only stake money you are fine losing. This switch turns itself off when you close the tab.'),
       ok, h('button', { class: 'ghost', type: 'button', onclick: () => app.closeSheet() }, 'Keep it off')));
   }
@@ -290,8 +290,8 @@ function oddsScreen() {
     ['Golden Eggs', 'Digit Matches / Differs', 'Matches wins on 1 digit (10%), Differs on 9 (90%).'],
     ['Coin Toss', 'Digit Even / Odd', '5 digits each: 50%.'],
     ['Five Reels', 'Digit Over / Under, 5 ticks', 'Only the exit tick counts, so the same as the wheel.'],
-    ['Balloon Ride', 'Rise / Fall, 5 ticks', 'About 50%, minus the chance of an equal price.'],
-    ['Tightrope', 'Touch / No touch, 5 ticks', 'Depends on the flag distance. We price both sides and show the fair split.'],
+    ['Peak Race', 'High / Low Ticks, 5 ticks', 'Roughly 1 in 5, a bit more for the first and last tick. We price all five picks and show the fair split.'],
+    ['Treasure Chests', 'Digit Matches / Differs', 'Matches wins on 1 digit (10%), Differs on 9 (90%).'],
   ];
   return h('main', { class: 'screen odds-page' },
     h('a', { class: 'back', href: '#/', 'aria-label': 'Back to tables' }, '‹'),

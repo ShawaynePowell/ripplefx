@@ -1,6 +1,6 @@
 // A table screen: the game's stage, the pick, live odds from Deriv, stake, Play and Auto-play.
 import { h, sleep, dur, buzz } from './fx.js';
-import { odds, pairOdds, isDigit, digitChance, fmtMoney, fmtSigned, fmtPct, fmtRatio, contractLabel, lastDigit } from './odds.js';
+import { odds, groupOdds, isDigit, digitChance, fmtMoney, fmtSigned, fmtPct, fmtRatio, contractLabel, lastDigit } from './odds.js';
 import { playRound, AutoPlay } from './play.js';
 import { MARKETS, marketName } from './markets.js';
 
@@ -86,9 +86,11 @@ export function tableScreen(app, game) {
         const q = await app.deriv.quote(spec);
         o = odds({ stake, payout: q.payout, chance: digitChance(spec.contract_type, spec.barrier) });
       } else {
-        const other = { ...game.other(pick, ctx), symbol, stake, currency: app.currency() };
-        const [a, b] = await Promise.all([app.deriv.quote(spec), app.deriv.quote(other)]);
-        o = pairOdds({ stake, payout: a.payout, otherPayout: b.payout });
+        // Every way to bet on the same event (e.g. ticks 1–5), priced at this stake; one of them is yours.
+        const all = game.options(pick, ctx).map((x) => ({ ...x, symbol, stake, currency: app.currency() }));
+        const qs = await Promise.all(all.map((x) => app.deriv.quote(x)));
+        const mine = qs[all.findIndex((x) => x.selected_tick === spec.selected_tick && x.contract_type === spec.contract_type)];
+        o = groupOdds({ stake, payout: mine.payout, allPayouts: qs.map((q) => q.payout) });
       }
       if (my !== quoteSeq) return;
       lastOdds = o ? { ...o, stake } : null;
@@ -111,7 +113,7 @@ export function tableScreen(app, game) {
     cost.replaceChildren(
       o.expected < 0 ? 'On average Deriv keeps ' : 'Average result ',
       h('b', {}, o.expected < 0 ? `${per} of every ${fmtMoney(stake, cur)}` : fmtSigned(o.expected, cur)),
-      o.exact ? ' you stake here.' : ` here (margin ${fmtPct(o.margin)} across both sides).`);
+      o.exact ? ' you stake here.' : ` here (Deriv's margin across all five picks: ${fmtPct(o.margin)}).`);
   }
 
   // ---- gating: signed in, real money allowed ----
@@ -165,7 +167,7 @@ export function tableScreen(app, game) {
   }
   function describe(r, spec) {
     if (isDigit(spec.contract_type)) return `Exit digit ${r.exitDigit}. You played ${contractLabel(spec.contract_type, spec.barrier)}.`;
-    if (spec.contract_type === 'CALL' || spec.contract_type === 'PUT') return `Entry ${r.entryQuote}, exit ${r.exitQuote}.`;
+    if (spec.contract_type === 'TICKHIGH' || spec.contract_type === 'TICKLOW') return `You picked tick ${spec.selected_tick}. Contract ${r.id}.`;
     return `Exit ${r.exitQuote}. Contract ${r.id}.`;
   }
 

@@ -109,24 +109,50 @@ test('Five Reels stop on the contract ticks, the fifth decides', async ({ page }
   expect(shown).toEqual(ticks.slice(-5));
 });
 
-test('Balloon Ride (Rise/Fall) shows Deriv\'s result and fair odds', async ({ page }) => {
+test('Peak Race crowns the real highest tick and prices all five picks', async ({ page }) => {
   await boot(page);
   await signIn(page);
-  await page.goto('/?mock=1#/t/balloon');
+  await page.goto('/?mock=1#/t/peak');
+  await page.getByRole('radio', { name: 'Runner 3' }).click();
   await expect(page.locator('.odds span').first()).toHaveText('fair chance (est.)');
-  await expect(page.locator('.cost')).toContainText('margin');
-  await playAndCheck(page, 'balloon');
-  await expect(page.locator('.trail')).toHaveAttribute('d', /M.+L/);
+  await expect(page.locator('.cost')).toContainText('all five picks');
+  await expect.poll(() => page.evaluate(() => new Set(window.__mock.sent.filter((s) => s.req.proposal && s.req.contract_type === 'TICKHIGH').map((s) => s.req.selected_tick)).size)).toBe(5);
+  const r = await playAndCheck(page, 'peak');
+  const c = await page.evaluate(() => { const c = window.__mock.contracts.at(-1); return { q: c.ticks.map((t) => t.quote), sel: c.p.selected_tick }; });
+  expect(c.sel).toBe(3);
+  const max = Math.max(...c.q);
+  const crowned = await page.locator('.peak-svg .crown').evaluateAll((els) => els.map((e) => e.getAttribute('opacity') === '1'));
+  expect(crowned).toEqual([0, 1, 2, 3, 4].map((i) => c.q[i] === max)); // lanes that never ran get no crown
+  expect(r.won).toBe(c.q.length === 5 && c.q[2] === max);
+  if (c.q.length < 5) await expect(page.locator('.peak-note')).toContainText('Deriv ended the race');
 });
 
-test('Tightrope (Touch/No touch) shows Deriv\'s result', async ({ page }) => {
+test('Peak Race: a race Deriv ends early is shown as ended, not padded', async ({ page }) => {
+  test.setTimeout(60000);
   await boot(page);
   await signIn(page);
-  const r = await playAndCheck(page, 'rope');
-  const sent = await page.evaluate(() => window.__mock.sent.filter((s) => s.req.buy).at(-1).req.parameters);
-  expect(sent.contract_type).toBe('NOTOUCH');
-  expect(sent.barrier).toMatch(/^\+\d/);
-  await expect(page.locator('.rope-note')).toHaveText(r.won ? 'The price never reached the flag.' : 'The price touched the flag.');
+  // Runner 1, Highest: most races end early (any later tick above tick 1). Play until one does.
+  let n = 5;
+  for (let i = 0; i < 12 && n === 5; i++) {
+    await playAndCheck(page, 'peak');
+    n = await page.evaluate(() => window.__mock.contracts.at(-1).ticks.length);
+  }
+  expect(n).toBeLessThan(5);
+  await expect(page.locator('.banner.show')).toHaveClass(/lost/);
+  await expect(page.locator('.peak-svg .runner.out')).toHaveCount(5 - n);
+  await expect(page.locator('.peak-note')).toContainText(`after ${n} tick`);
+});
+
+test('Treasure Chests opens the chest of the exit digit', async ({ page }) => {
+  await boot(page);
+  await signIn(page);
+  await page.goto('/?mock=1#/t/chests');
+  await page.getByRole('radio', { name: 'Your chest 6' }).click();
+  await page.evaluate(() => { window.__mock.cfg.nextDigits = Array(40).fill(2); });
+  const r = await playAndCheck(page, 'chests'); // Matches 6, exit 2
+  expect(r.won).toBe(false);
+  await expect(page.locator('.chest[data-digit="2"]')).toHaveClass(/open/);
+  await expect(page.locator('.chest.open')).toHaveCount(1);
 });
 
 test('auto-play stops at take-profit and records every round', async ({ page }) => {
@@ -245,15 +271,9 @@ test('stake buttons step through presets and never jump down on "+"', async ({ p
   await expect(input).toHaveValue('2.00');
 });
 
-test('Tightrope buys the same barrier it priced', async ({ page }) => {
-  await boot(page);
+test('a hanging trading-connection call times out and is retried', async ({ page }) => {
+  test.setTimeout(40000);
+  await boot(page, { mock: { hangOtp: 1 } });
   await signIn(page);
-  await page.goto('/?mock=1#/t/rope');
-  await expect(page.locator('.odds b[data-k="payout"]')).toBeVisible();
-  await page.waitForTimeout(1500); // newer ticks arrive after the price
-  const priced = await page.evaluate(() => window.__mock.sent.filter((s) => s.req.proposal && s.req.contract_type === 'NOTOUCH').at(-1).req.barrier);
-  await page.locator('.slip .play').click();
-  await expect(page.locator('.banner.show')).toBeVisible({ timeout: 15000 });
-  const bought = await page.evaluate(() => window.__mock.sent.filter((s) => s.req.buy).at(-1).req.parameters.barrier);
-  expect(bought).toBe(priced);
+  await expect.poll(() => page.evaluate(() => window.__mock.sent.some((s) => s.kind === 'trading')), { timeout: 20000 }).toBe(true);
 });

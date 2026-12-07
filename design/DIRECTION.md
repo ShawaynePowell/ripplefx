@@ -15,8 +15,8 @@
 | Golden Eggs | DIGITMATCH / DIGITDIFF | the egg of the exit digit cracks |
 | Coin Toss | DIGITEVEN / DIGITODD | coin face = exit digit, even or odd |
 | Five Reels | DIGITOVER / DIGITUNDER, 5 ticks | reel n = last digit of real tick n; the fifth decides |
-| Balloon Ride | CALL / PUT (Rise/Fall), 5 ticks | the balloon follows the real tick path |
-| Tightrope | ONETOUCH / NOTOUCH | the walker falls only if the price really touched |
+| Peak Race | TICKHIGH / TICKLOW (High/Low Ticks), 5 ticks | five runners climb to the real ticks; Deriv ends a lost race early |
+| Treasure Chests | DIGITMATCH / DIGITDIFF, 1 tick | the chest of the exit digit opens |
 
 Every table: manual play and auto-play (stake, rounds, stop after losing X, stop after winning Y).
 

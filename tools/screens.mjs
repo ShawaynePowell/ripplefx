@@ -36,8 +36,8 @@ await play('wheel', null, 900);
 await play('eggs', async () => { await p.evaluate(() => { window.__mock.cfg.nextDigits = Array(10).fill(7); }); }, 500);
 await play('coin', null, 700);
 await play('reels', null, 1200);
-await play('balloon', null, 1500);
-await play('rope', null, 1500);
+await play('peak', null, 900);
+await play('chests', async () => { await p.evaluate(() => { window.__mock.cfg.nextDigits = Array(10).fill(7); }); }, 400);
 // auto-play running
 await p.goto('http://localhost:5183/?mock=1#/t/wheel');
 await p.waitForTimeout(800);

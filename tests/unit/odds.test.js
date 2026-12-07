@@ -63,3 +63,14 @@ test('labels and money', () => {
   const s = O.summarise([{ status: 'won', stake: 1, profit: 0.9, expected: -0.03 }, { status: 'lost', stake: 1, profit: -1, expected: -0.03 }]);
   assert.deepEqual(s, { n: 2, won: 1, lost: 1, winRate: 0.5, staked: 2, net: -0.1, expected: -0.06 });
 });
+
+test('group odds over five picks and the tick-peak rule', () => {
+  const o = O.groupOdds({ stake: 10, payout: 35, allPayouts: [35, 59, 67, 59, 35] });
+  assert.ok(o.margin > 0.05 && o.margin < 0.07);
+  assert.ok(o.chance > 0.25 && o.chance < 0.3);
+  assert.ok(o.expected < 0);
+  assert.equal(O.tickPeakWins('TICKHIGH', 2, [1, 3, 2, 3, 0]), true); // a tie for highest wins
+  assert.equal(O.tickPeakWins('TICKLOW', 5, [1, 3, 2, 3, 0]), true);
+  assert.equal(O.tickPeakWins('TICKHIGH', 1, [1, 3, 2, 3, 0]), false);
+  assert.equal(O.tickPeakWins('TICKHIGH', 1, [1, 2]), null);
+});

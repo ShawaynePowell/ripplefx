@@ -79,6 +79,20 @@ export function pairOdds({ stake, payout, otherPayout }) {
   return { ...base, exact: false, margin: r4(a + b - 1) };
 }
 
+/**
+ * Odds when there are several ways to bet on the same event (High/Low Ticks: ticks 1–5).
+ * Price every option at the same stake: implied chances add up to more than 100%, the extra is Deriv's
+ * margin, and our fair estimate shares 100% out in the same proportion.
+ */
+export function groupOdds({ stake, payout, allPayouts }) {
+  stake = Number(stake); payout = Number(payout);
+  const ps = (allPayouts || []).map(Number);
+  if (!(stake > 0) || !(payout > 0) || !ps.length || ps.some((x) => !(x > 0))) return null;
+  const sum = ps.reduce((a, x) => a + stake / x, 0);
+  const chance = (stake / payout) / sum;
+  return { ...odds({ stake, payout, chance }), exact: false, margin: r4(sum - 1) };
+}
+
 /** Plain-language name for a contract. */
 export function contractLabel(type, barrier) {
   switch (type) {
@@ -92,6 +106,8 @@ export function contractLabel(type, barrier) {
     case 'PUT': return 'Fall';
     case 'ONETOUCH': return `Touch ${barrier}`;
     case 'NOTOUCH': return `No touch ${barrier}`;
+    case 'TICKHIGH': return `Tick ${barrier} is the highest`;
+    case 'TICKLOW': return `Tick ${barrier} is the lowest`;
     default: return type;
   }
 }
@@ -117,6 +133,16 @@ export function autoStopReason({ round, rounds, net, stopLoss, takeProfit, balan
   if (round >= rounds) return `Finished all ${rounds} rounds.`;
   if (balance !== undefined && balance !== null && Number(balance) < Number(stake)) return 'Stopped: your balance is lower than the stake.';
   return null;
+}
+
+/**
+ * High/Low Ticks: is tick k (1–5) the highest (or lowest) of the five? A tie for the top counts as a win.
+ */
+export function tickPeakWins(type, k, quotes) {
+  const q = quotes.map(Number);
+  if (q.length !== 5 || !(k >= 1 && k <= 5)) return null;
+  const ext = type === 'TICKLOW' ? Math.min(...q) : Math.max(...q);
+  return q[k - 1] === ext;
 }
 
 /** Summary of a list of finished rounds for the history screen. */

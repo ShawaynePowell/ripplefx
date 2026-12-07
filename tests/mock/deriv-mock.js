@@ -63,6 +63,7 @@ function winChance(p) {
   const n = { DIGITEVEN: 5, DIGITODD: 5, DIGITOVER: 9 - b, DIGITUNDER: b, DIGITDIFF: 9, DIGITMATCH: 1 }[t];
   if (n !== undefined) return n / 10;
   if (t === 'CALL' || t === 'PUT') return 0.5;
+  if (t === 'TICKHIGH' || t === 'TICKLOW') return { 1: 0.27, 2: 0.16, 3: 0.14, 4: 0.16, 5: 0.27 }[p.selected_tick] || 0.2;
   const sd = SIGMA(p.underlying_symbol) * Math.sqrt(p.duration);
   const touch = Math.min(0.97, Math.max(0.03, 2 * (1 - phi(Math.abs(b) / sd))));
   return t === 'ONETOUCH' ? touch : 1 - touch;
@@ -73,11 +74,12 @@ function validate(p) {
   if (t === 'DIGITOVER' && !(b >= 0 && b <= 8)) return { code: 'ContractBuyValidationError', message: 'Barrier must be between 0 and 8.' };
   if (t === 'DIGITUNDER' && !(b >= 1 && b <= 9)) return { code: 'ContractBuyValidationError', message: 'Barrier must be between 1 and 9.' };
   if (!START[p.underlying_symbol]) return { code: 'InvalidSymbol', message: 'Unknown market.' };
+  if ((t === 'TICKHIGH' || t === 'TICKLOW') && (Number(p.duration) !== 5 || !(p.selected_tick >= 1 && p.selected_tick <= 5))) return { code: 'ContractBuyValidationError', message: 'High/Low Ticks need 5 ticks and a selected tick from 1 to 5.' };
   return null;
 }
 function payoutFor(p) {
   const c = winChance(p);
-  const keep = p.contract_type.startsWith('DIGIT') ? (p.contract_type === 'DIGITEVEN' || p.contract_type === 'DIGITODD' ? 0.9764 : 0.9864) : 0.95;
+  const keep = p.contract_type.startsWith('DIGIT') ? (p.contract_type === 'DIGITEVEN' || p.contract_type === 'DIGITODD' ? 0.9764 : 0.9864) : p.contract_type.startsWith('TICK') ? 0.94 : 0.95;
   return floor2(Number(p.amount) * keep / c);
 }
 
@@ -104,6 +106,10 @@ window.fetch = async (input, init = {}) => {
   if (method === 'GET' && url.pathname === '/trading/v1/options/accounts') return json(200, { data: ACCOUNTS.map((a) => ({ ...a, balance: balances[a.account_id] })), meta });
   const m = url.pathname.match(/^\/trading\/v1\/options\/accounts\/([^/]+)\/otp$/);
   if (method === 'POST' && m && cfg.failOtp > 0) { cfg.failOtp--; throw new TypeError('Failed to fetch'); }
+  if (method === 'POST' && m && cfg.hangOtp > 0) { // never answers, like Deriv's occasional hang; only an abort ends it
+    cfg.hangOtp--;
+    return new Promise((_, reject) => init.signal?.addEventListener('abort', () => reject(new DOMException('Aborted', 'AbortError'))));
+  }
   if (method === 'POST' && m) {
     const a = ACCOUNTS.find((x) => x.account_id === m[1]);
     if (!a) return json(404, { errors: [{ status: 404, code: 'NotFound', message: 'Account not found' }], meta });
@@ -180,19 +186,26 @@ class MockSocket {
     balances[this.account] = Math.round((balances[this.account] - Number(p.amount)) * 100) / 100;
     const sym = p.underlying_symbol, m = market(sym);
     const c = { id: ++cid, p, payout: payoutFor(p), buy: Number(p.amount), start: m.ticks.at(-1).epoch, ticks: [], done: false, watchers: new Set(), account: this.account, sock: this };
-    const isDigit = p.contract_type.startsWith('DIGIT');
-    const need = isDigit ? Number(p.duration) : Number(p.duration) + 1; // path contracts: entry tick + N ticks
+    const isDigit = p.contract_type.startsWith('DIGIT') || p.contract_type.startsWith('TICK');
+    const need = isDigit ? Number(p.duration) : Number(p.duration) + 1; // path contracts: entry tick + N ticks; digits and High/Low Ticks: N ticks
     c.off = listen(sym, (t) => {
       if (c.done) return;
       c.ticks.push(t);
       if (c.ticks.length === 1 && !isDigit && /^[+-]/.test(String(p.barrier ?? ''))) c.barrierAbs = +(t.quote + Number(p.barrier)).toFixed(m.pip);
-      if (c.ticks.length >= need) this._settle(c); else for (const w of c.watchers) w(false);
+      if (c.ticks.length >= need || this._lostEarly(c)) this._settle(c); else for (const w of c.watchers) w(false);
     });
     this.offs.add(c.off);
     state.contracts.push(c);
     (this.contracts ||= new Map()).set(c.id, c);
     this._pushBalance();
     return this._later(() => this._emit({ ...base, msg_type: 'buy', buy: { balance_after: balances[this.account], buy_price: c.buy, contract_id: c.id, longcode: `Mock ${p.contract_type}`, payout: c.payout, purchase_time: c.start, start_time: c.start, transaction_id: c.id + 7 } }), 30);
+  }
+  // Like Deriv: High/Low Ticks settles as soon as another tick beats the selected one.
+  _lostEarly(c) {
+    const t = c.p.contract_type, k = Number(c.p.selected_tick);
+    if ((t !== 'TICKHIGH' && t !== 'TICKLOW') || c.ticks.length < k) return false;
+    const mine = c.ticks[k - 1].quote;
+    return c.ticks.some((x) => (t === 'TICKHIGH' ? x.quote > mine : x.quote < mine));
   }
   _settle(c) {
     c.done = true; c.off();
@@ -203,7 +216,10 @@ class MockSocket {
     if (t === 'DIGITOVER') won = d > b; else if (t === 'DIGITUNDER') won = d < b;
     else if (t === 'DIGITMATCH') won = d === b; else if (t === 'DIGITDIFF') won = d !== b;
     else if (t === 'DIGITEVEN') won = d % 2 === 0; else if (t === 'DIGITODD') won = d % 2 === 1;
-    else if (t === 'CALL') won = exit.quote > entry.quote; else if (t === 'PUT') won = exit.quote < entry.quote;
+    else if (t === 'TICKHIGH' || t === 'TICKLOW') {
+      const q = c.ticks.map((x) => x.quote), mine = q[Number(p.selected_tick) - 1];
+      won = mine === (t === 'TICKLOW' ? Math.min(...q) : Math.max(...q)); // a tie for the extreme wins
+    } else if (t === 'CALL') won = exit.quote > entry.quote; else if (t === 'PUT') won = exit.quote < entry.quote;
     else {
       const up = c.barrierAbs > entry.quote;
       const touched = path.some((x) => (up ? x.quote >= c.barrierAbs : x.quote <= c.barrierAbs));
@@ -223,7 +239,7 @@ class MockSocket {
       buy_price: c.buy.toFixed(2), payout: c.payout.toFixed(2), bid_price: sold ? (c.won ? c.payout : 0).toFixed(2) : (c.buy * 0.5).toFixed(2),
       profit: sold ? ((c.won ? c.payout : 0) - c.buy).toFixed(2) : '0.00',
       status: sold ? (c.won ? 'won' : 'lost') : 'open', is_sold: sold ? 1 : 0, is_expired: sold ? 1 : 0, is_valid_to_sell: 0,
-      barrier: c.barrierAbs !== undefined ? fmt(c.barrierAbs) : (p.barrier ?? null),
+      barrier: c.barrierAbs !== undefined ? fmt(c.barrierAbs) : (p.barrier ?? null), ...(p.selected_tick ? { selected_tick: p.selected_tick } : {}),
       date_start: c.start, purchase_time: c.start, tick_count: Number(p.duration),
       entry_spot: entry ? fmt(entry.quote) : null, entry_spot_time: entry?.epoch ?? null,
       exit_spot: sold ? fmt(exit.quote) : null, exit_spot_time: sold ? exit.epoch : null, sell_time: sold ? exit.epoch : null,

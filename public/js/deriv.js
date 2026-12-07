@@ -14,11 +14,16 @@ async function rest(headers, path, method = 'GET') {
   let res;
   // Deriv sometimes answers an error without CORS headers, which the browser reports as a network failure.
   // Try up to three times before giving up.
+  // Deriv can also leave a call hanging (seen: 30 s, then a failure), so give each try 10 s.
   for (let attempt = 0; ; attempt++) {
+    const ac = new AbortController();
+    const timer = setTimeout(() => ac.abort(), 10000);
     try {
-      res = await fetch(REST + path, { method, headers: { ...headers, ...(method !== 'GET' ? { 'Content-Type': 'application/json' } : {}) }, cache: 'no-store' });
+      res = await fetch(REST + path, { method, headers: { ...headers, ...(method !== 'GET' ? { 'Content-Type': 'application/json' } : {}) }, cache: 'no-store', signal: ac.signal });
+      clearTimeout(timer);
       break;
     } catch {
+      clearTimeout(timer);
       if (attempt >= 2) throw new DerivError('Could not reach Deriv. Check your connection and try again.', 'Network');
       await new Promise((r) => setTimeout(r, 700 * (attempt + 1)));
     }
@@ -197,6 +202,7 @@ export class Deriv {
     const sock = this.trade || this.pub;
     const req = { proposal: 1, amount: Number(p.stake), basis: 'stake', contract_type: p.contract_type, currency: p.currency || 'USD', duration: p.duration, duration_unit: p.unit || 't', underlying_symbol: p.symbol };
     if (p.barrier !== null && p.barrier !== undefined) req.barrier = String(p.barrier);
+    if (p.selected_tick) req.selected_tick = Number(p.selected_tick);
     const r = await sock.send(req);
     return { payout: Number(r.proposal.payout), ask: Number(r.proposal.ask_price), spot: r.proposal.spot };
   }
@@ -205,6 +211,7 @@ export class Deriv {
     if (!this.trade) throw new DerivError('Sign in to play.', 'SignedOut');
     const parameters = { amount: Number(p.stake), basis: 'stake', contract_type: p.contract_type, currency: p.currency || 'USD', duration: p.duration, duration_unit: p.unit || 't', underlying_symbol: p.symbol };
     if (p.barrier !== null && p.barrier !== undefined) parameters.barrier = String(p.barrier);
+    if (p.selected_tick) parameters.selected_tick = Number(p.selected_tick);
     const r = await this.trade.send({ buy: 1, price: Number(p.stake), parameters });
     return r.buy;
   }
