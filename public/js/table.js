@@ -53,8 +53,11 @@ export function tableScreen(app, game) {
     h('button', { class: 'pm', type: 'button', 'aria-label': 'Raise stake', onclick: () => stepStake(1) }, '+'));
   const playBtn = h('button', { class: 'play', type: 'button', onclick: () => playOnce() }, game.verb);
   const autoBtn = h('button', { class: 'auto', type: 'button', onclick: () => openAuto() }, 'Auto');
+  // 24-hour run: the same button starts it and stops it.
+  const dayLabel = h('b', {}, '24h'), dayLeft = h('small', {}, 'run');
+  const dayBtn = game.marathon ? h('button', { class: 'day', type: 'button', 'aria-label': 'Start a 24-hour run', onclick: () => toggleDay() }, dayLabel, dayLeft) : null;
   const gate = h('p', { class: 'gate', hidden: true });
-  const slip = h('section', { class: 'slip' }, controls, oddsBox, cost, stakeRow, h('div', { class: 'actions' }, playBtn, autoBtn), gate);
+  const slip = h('section', { class: 'slip' }, controls, oddsBox, cost, stakeRow, h('div', { class: 'actions' }, playBtn, autoBtn, dayBtn), gate);
   const autoBar = h('div', { class: 'autobar', hidden: true });
   // Running total for this table: net profit or loss of the rounds played here, kept per account for this tab.
   // Separate from the account balance in the header.
@@ -165,7 +168,8 @@ export function tableScreen(app, game) {
   function refreshGate() {
     const why = gateReason();
     gate.hidden = !why; gate.textContent = why;
-    playBtn.disabled = !!why || busy; autoBtn.disabled = !!why || (busy && !auto);
+    playBtn.disabled = !!why || busy; autoBtn.disabled = !!why || (busy && !auto) || !!auto?.day;
+    if (dayBtn) dayBtn.disabled = (!!why && !auto?.day) || (busy && !auto?.day);
     if (!why) gate.textContent = '';
     if (why && !app.account) {
       gate.replaceChildren(why, ' ', h('button', { class: 'link', type: 'button', onclick: () => app.openSignIn() }, 'Sign in'));
@@ -223,7 +227,7 @@ export function tableScreen(app, game) {
 
   // ---- auto-play ----
   function openAuto() {
-    if (auto) { auto.stop(); return; }
+    if (auto) { if (!auto.day) auto.stop(); return; }
     if (gateReason()) return;
     const cur = app.currency();
     const f = (name, label, value, step = '0.01') => h('label', { class: 'field' }, h('small', {}, label), h('input', { name, type: 'number', inputmode: 'decimal', min: '0', step, value }));
@@ -255,28 +259,93 @@ export function tableScreen(app, game) {
     if (!(cfg.stake >= 0.35) || !(cfg.rounds >= 1)) { app.toast('Enter a stake of at least 0.35 and at least 1 round.'); return; }
     setStake(cfg.stake);
     busy = true; root.classList.add('auto-on'); playBtn.classList.add('busy');
-    autoBtn.textContent = 'Stop'; autoBtn.classList.add('stop');
+    if (cfg.day) { dayBtn.classList.add('on'); dayBtn.setAttribute('aria-label', 'Stop the 24-hour run'); dayLabel.textContent = 'Stop'; }
+    else { autoBtn.textContent = 'Stop'; autoBtn.classList.add('stop'); }
     const cur = app.currency();
-    const paint = (s) => {
+    let last = { round: 0, net: 0, won: 0, lost: 0, staked: 0, running: true, reason: '' };
+    const paint = (st = last) => {
+      last = st;
       autoBar.hidden = false;
-      autoBar.replaceChildren(
-        h('div', { class: 'row' }, h('span', {}, 'Round ', h('b', {}, String(s.round)), ` of ${cfg.rounds}`), h('span', {}, 'Net ', h('b', { class: s.net < 0 ? 'neg' : s.net > 0 ? 'pos' : '' }, fmtSigned(s.net, cur)))),
-        h('div', { class: 'bar' }, h('i', { style: { width: `${(s.round / cfg.rounds) * 100}%` } })),
-        h('div', { class: 'row' }, h('span', {}, `${s.won} won, ${s.lost} lost`), h('span', {}, s.reason || `Staked ${fmtMoney(s.staked, cur)}`)),
-        s.running ? h('button', { class: 'stopnow', type: 'button', onclick: () => auto?.stop() }, 'Stop after this round') : null);
+      const timeBar = cfg.day ? Math.min(1, 1 - (cfg.until - Date.now()) / (cfg.until - cfg.from)) : st.round / cfg.rounds;
+      const stopping = auto?.stopped && st.running;
+      autoBar.replaceChildren(...[ // replaceChildren would print a null as the word "null"
+        h('div', { class: 'row' },
+          cfg.day ? h('span', {}, '24-hour run, ', h('b', { class: 'left' }, timeLeft(cfg.until)), ' left') : h('span', {}, 'Round ', h('b', {}, String(st.round)), ` of ${cfg.rounds}`),
+          h('span', {}, 'Net ', h('b', { class: st.net < 0 ? 'neg' : st.net > 0 ? 'pos' : '' }, fmtSigned(st.net, cur)))),
+        h('div', { class: 'bar' }, h('i', { style: { width: `${timeBar * 100}%` } })),
+        h('div', { class: 'row' }, h('span', {}, cfg.day ? `${st.round} rounds, ${st.won} won, ${st.lost} lost` : `${st.won} won, ${st.lost} lost`),
+          h('span', {}, st.retrying ? 'Connection dropped, trying again…' : stopping ? 'Stopping after this round…' : st.reason || `Staked ${fmtMoney(st.staked, cur)}`)),
+        st.running && !cfg.day ? h('button', { class: 'stopnow', type: 'button', onclick: () => { auto?.stop(); paint(); } }, 'Stop after this round') : null,
+      ].filter(Boolean));
+      if (cfg.day) dayLeft.textContent = stopping ? 'stopping' : timeLeft(cfg.until, true);
     };
     auto = new AutoPlay(cfg, {
       runOne: async () => { const r = await round(); await sleep(dur(700)); return r; },
       balance: () => app.balance,
       onProgress: paint,
     });
+    auto.day = !!cfg.day;
+    auto.repaint = () => paint();
+    const clock = cfg.day ? setInterval(() => paint(), 1000) : 0;
+    const lock = cfg.day ? keepAwake() : null;
     refreshGate();
     const end = await auto.run();
+    clearInterval(clock); lock?.release();
     auto = null; busy = false;
     root.classList.remove('auto-on'); playBtn.classList.remove('busy');
     autoBtn.textContent = 'Auto'; autoBtn.classList.remove('stop');
+    if (dayBtn) { dayBtn.classList.remove('on'); dayBtn.setAttribute('aria-label', 'Start a 24-hour run'); dayLabel.textContent = '24h'; dayLeft.textContent = 'run'; }
+    paint(end);
     refreshGate();
     app.toast(end.reason);
+  }
+
+  // ---- 24-hour run (Over/Under Wheel) ----
+  const DAY = 24 * 60 * 60 * 1000;
+  function timeLeft(until, short = false) {
+    const ms = Math.max(0, until - Date.now()), hh = Math.floor(ms / 3.6e6), mm = Math.floor(ms / 6e4) % 60, ss = Math.floor(ms / 1000) % 60;
+    if (short) return `${hh}:${String(mm).padStart(2, '0')}:${String(ss).padStart(2, '0')}`;
+    return hh ? `${hh}h ${mm}m` : mm ? `${mm}m ${ss}s` : `${ss}s`;
+  }
+  function toggleDay() {
+    if (auto?.day) { auto.stop(); auto.repaint(); return; } // the contract already bought still settles; then it stops
+    if (auto || busy || gateReason()) return;
+    const cur = app.currency(), o = lastOdds;
+    // rough round length: spin animation + Deriv settling (~2s) + the pause between rounds
+    const secs = dur(4000) / 1000 + 2 + dur(700) / 1000;
+    const rounds = Math.round(DAY / 1000 / secs);
+    const est = h('b', {});
+    const f = (name, label, value, placeholder = '') => h('label', { class: 'field' }, h('small', {}, label), h('input', { name, type: 'number', inputmode: 'decimal', min: '0', step: '0.01', value, placeholder }));
+    const form = h('form', { class: 'auto-form' },
+      h('p', { class: 'sub' }, `${game.label(pick)} on ${marketName(symbol)}, round after round, until 24 hours have passed or you press Stop.`),
+      h('div', { class: 'fields' }, f('stake', `Stake per round (${cur})`, stake.toFixed(2)), f('stopLoss', `Stop if down by (${cur}, optional)`, '', 'no limit')),
+      o ? h('p', { class: 'cost' }, `About ${rounds.toLocaleString('en-US')} rounds in 24 hours. Deriv keeps ${fmtMoney(o.cutPer100 / 100, cur)} of every ${fmtMoney(1, cur)} staked here, so on average a run like this ends down about `, est, '. Luck moves it either way; nothing here makes it a winning bet.') : null,
+      app.account?.account_type === 'real' ? h('p', { class: 'warn' }, 'This is your real-money account. Every round is a real trade.') : null,
+      h('p', { class: 'sub' }, 'Keep this table open: the run stops if you leave the table or close the tab, and pauses while the phone is locked. Decima keeps the screen awake while it runs where the browser allows. The balance stop and connection retries stay on.'),
+      h('button', { class: 'play', type: 'submit' }, 'Start 24-hour run'));
+    const upd = () => {
+      const v = Number(new FormData(form).get('stake') || 0);
+      if (o) est.textContent = fmtMoney(Math.abs(o.expected / o.stake * v * rounds), cur);
+    };
+    upd();
+    form.addEventListener('input', upd);
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const v = Object.fromEntries(new FormData(form));
+      app.closeSheet();
+      const from = Date.now();
+      startAuto({ day: true, from, until: from + DAY, rounds: Infinity, stake: Number(v.stake), stopLoss: Number(v.stopLoss) || 0, takeProfit: 0, retries: 20, retryMs: 5000 });
+    });
+    app.openSheet('Run for 24 hours', form);
+  }
+  // Ask the browser to keep the screen on during a 24-hour run (not every browser supports it).
+  function keepAwake() {
+    let sentinel = null, done = false;
+    const get = async () => { try { if (!done && document.visibilityState === 'visible') sentinel = await navigator.wakeLock?.request('screen'); } catch { /* not allowed or not supported */ } };
+    const onVis = () => { if (document.visibilityState === 'visible') get(); };
+    document.addEventListener('visibilitychange', onVis);
+    get();
+    return { release() { done = true; document.removeEventListener('visibilitychange', onVis); sentinel?.release?.().catch(() => {}); } };
   }
 
   // ---- market ----

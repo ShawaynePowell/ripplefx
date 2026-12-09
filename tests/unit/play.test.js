@@ -49,3 +49,36 @@ test('real Deriv tick_stream: display value keeps trailing zeros', () => {
   assert.deepEqual(r.ticks.map((t) => t.digit), [4, 0]);
   assert.equal(r.exitDigit, 0);
 });
+
+test('AutoPlay stops when its time is up, even with unlimited rounds', async () => {
+  let now = 1000;
+  const realNow = Date.now; Date.now = () => now;
+  try {
+    const a = new AutoPlay({ rounds: Infinity, stake: 1, until: 1000 + 3 * 60_000 }, {
+      runOne: async () => { now += 60_000; return { status: 'lost', profit: -1, stake: 1 }; },
+    });
+    const end = await a.run();
+    assert.equal(end.round, 3);
+    assert.match(end.reason, /time you set is up/);
+  } finally { Date.now = realNow; }
+});
+
+test('AutoPlay rides out a few failed rounds but stops on a refusal', async () => {
+  let calls = 0;
+  const flaky = new AutoPlay({ rounds: 3, stake: 1, retries: 2, retryMs: 0 }, {
+    runOne: async () => { calls++; if (calls === 2) throw new Error('Failed to fetch'); return { status: 'won', profit: 1, stake: 1 }; },
+    wait: async () => {},
+  });
+  const a = await flaky.run();
+  assert.equal(a.round, 3); assert.match(a.reason, /Finished all 3/);
+
+  const err = Object.assign(new Error('Your account balance is insufficient for this purchase.'), { code: 'InsufficientBalance' });
+  const broke = new AutoPlay({ rounds: 5, stake: 1, retries: 5, retryMs: 0 }, { runOne: async () => { throw err; }, wait: async () => {} });
+  const b = await broke.run();
+  assert.equal(b.round, 0); assert.match(b.reason, /insufficient/);
+
+  let tries = 0;
+  const down = new AutoPlay({ rounds: 5, stake: 1, retries: 2, retryMs: 0 }, { runOne: async () => { tries++; throw new Error('Failed to fetch'); }, wait: async () => {} });
+  const c = await down.run();
+  assert.equal(tries, 3); assert.match(c.reason, /Failed to fetch/);
+});

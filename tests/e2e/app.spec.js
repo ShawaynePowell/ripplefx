@@ -345,3 +345,49 @@ test('each table keeps a running profit/loss total, separate from the balance', 
   await page.locator('.run-reset').click();
   await expect(page.locator('.run .run-net')).toHaveText('$0.00');
 });
+
+test('the 24h button starts a non-stop wheel run and the same button stops it', async ({ page }) => {
+  await boot(page);
+  await signIn(page);
+  await page.goto('/?mock=1#/t/wheel');
+  await expect(page.locator('.odds b[data-k="payout"]')).toBeVisible();
+  const day = page.locator('.actions .day');
+  await expect(day).toHaveAttribute('aria-label', 'Start a 24-hour run');
+  await day.click();
+  const sheet = page.locator('.sheet');
+  await expect(sheet).toContainText('Run for 24 hours');
+  await expect(sheet).toContainText(/About [\d,]+ rounds in 24 hours/);
+  await expect(sheet.locator('input[name="stopLoss"]')).toHaveValue(''); // no limit unless you set one
+  await sheet.getByRole('button', { name: 'Start 24-hour run' }).click();
+  await expect(day).toHaveAttribute('aria-label', 'Stop the 24-hour run');
+  await expect(page.locator('.autobar')).toContainText(/24-hour run, 23h 59m left/);
+  await expect(page.locator('.autobar')).not.toContainText('null');
+  await expect(page.locator('.actions .auto')).toBeDisabled();
+  await expect.poll(() => page.evaluate(() => window.__mock.contracts.length), { timeout: 20000 }).toBeGreaterThanOrEqual(3);
+  await day.click(); // stop
+  await expect(page.locator('.toast').last()).toContainText('Stopped by you.', { timeout: 15000 });
+  await expect(day).toHaveAttribute('aria-label', 'Start a 24-hour run');
+  const bought = await page.evaluate(() => window.__mock.contracts.length);
+  await page.waitForTimeout(1500);
+  expect(await page.evaluate(() => window.__mock.contracts.length)).toBe(bought); // nothing more is bought
+  await expect(page.locator('.actions .auto')).toBeEnabled();
+});
+
+test('a 24-hour run keeps trading while the tab is hidden', async ({ page }) => {
+  await boot(page);
+  await signIn(page);
+  await page.goto('/?mock=1#/t/wheel');
+  await expect(page.locator('.odds b[data-k="payout"]')).toBeVisible();
+  await page.locator('.actions .day').click();
+  await page.locator('.sheet').getByRole('button', { name: 'Start 24-hour run' }).click();
+  await expect.poll(() => page.evaluate(() => window.__mock.contracts.length), { timeout: 15000 }).toBeGreaterThanOrEqual(1);
+  // pretend the tab went to the background: animation frames stop, so rounds must not wait on them
+  await page.evaluate(() => {
+    Object.defineProperty(document, 'hidden', { configurable: true, get: () => true });
+    Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' });
+    window.requestAnimationFrame = () => 0;
+  });
+  const before = await page.evaluate(() => window.__mock.contracts.length);
+  await expect.poll(() => page.evaluate(() => window.__mock.contracts.length), { timeout: 15000 }).toBeGreaterThanOrEqual(before + 3);
+  await page.locator('.actions .day').click();
+});

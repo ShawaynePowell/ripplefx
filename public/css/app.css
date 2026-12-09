@@ -552,3 +552,13 @@ hr { border: 0; border-top: 1px solid rgba(255,244,224,.1); }
 .run-sub { font-size: 12px; color: var(--muted); line-height: 1.35; }
 .run-reset { font-size: 12px; color: var(--muted); padding: 6px 10px; border-radius: 999px; background: var(--plum); }
 .run-net.bump { animation: pop .35s cubic-bezier(.3,1.6,.5,1); display: inline-block; }
+
+/* 24-hour run button (Over/Under Wheel) */
+.day { width: 70px; border-radius: 20px; background: linear-gradient(160deg, #6E2E64, #40183A); box-shadow: inset 0 0 0 1.5px rgba(245,180,39,.55); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; line-height: 1.1; }
+.day b { font: 900 16px var(--display); color: var(--marigold); }
+.day small { font-size: 10px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.day.on { background: var(--rose); box-shadow: 0 0 0 3px rgba(255,92,122,.3); animation: daypulse 2s ease-in-out infinite; }
+.day.on b, .day.on small { color: var(--aubergine); }
+.day:disabled { opacity: .45; }
+@keyframes daypulse { 50% { box-shadow: 0 0 0 7px rgba(255,92,122,.08); } }
+.table[data-table="wheel"] .auto { width: 72px; }

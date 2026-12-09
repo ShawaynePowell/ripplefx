@@ -40,11 +40,18 @@ export async function playRound(deriv, spec, hooks = {}) {
  * the balance runs short, an error happens, or the player stops it.
  * runOne() plays and animates one round and resolves with its result.
  */
+// Deriv refusals that another try won't fix: stop instead of retrying.
+const FINAL = /InsufficientBalance|InvalidToken|AuthorizationRequired|PermissionDenied|ContractBuyValidationError|InvalidContractProposal|DisabledClient|SelfExclusion|ClientUnwelcome/i;
+export const retryable = (e) => !FINAL.test(e?.code || '') && !(e?.status === 401 || e?.status === 403);
+
 export class AutoPlay {
-  constructor({ rounds, stake, stopLoss = 0, takeProfit = 0 }, { runOne, balance = () => null, onProgress = () => {} }) {
-    this.cfg = { rounds: Math.max(1, Math.floor(rounds)), stake: Number(stake), stopLoss: Number(stopLoss) || 0, takeProfit: Number(takeProfit) || 0 };
+  // until: stop once this time (ms) has passed. retries: how many failed rounds in a row to ride out
+  // (a dropped connection, a Deriv hiccup) before giving up; refusals such as a short balance always stop.
+  constructor({ rounds, stake, stopLoss = 0, takeProfit = 0, until = 0, retries = 0, retryMs = 5000 }, { runOne, balance = () => null, onProgress = () => {}, wait = (ms) => new Promise((r) => setTimeout(r, ms)) }) {
+    this.cfg = { rounds: Math.max(1, Math.floor(rounds)), stake: Number(stake), stopLoss: Number(stopLoss) || 0, takeProfit: Number(takeProfit) || 0, until: Number(until) || 0 };
+    this.retries = retries; this.retryMs = retryMs; this.wait = wait;
     this.runOne = runOne; this.balance = balance; this.onProgress = onProgress;
-    this.state = { round: 0, net: 0, won: 0, lost: 0, staked: 0, running: false, reason: '' };
+    this.state = { round: 0, net: 0, won: 0, lost: 0, staked: 0, running: false, reason: '', failures: 0 };
     this.stopped = false;
   }
   stop() { this.stopped = true; }
@@ -56,7 +63,17 @@ export class AutoPlay {
       for (;;) {
         const why = this.stopped ? 'Stopped by you.' : autoStopReason({ ...this.cfg, round: s.round, net: s.net, balance: this.balance() });
         if (why) { s.reason = why; break; }
-        const r = await this.runOne();
+        let r;
+        try {
+          r = await this.runOne();
+          s.failures = 0;
+        } catch (e) {
+          if (this.stopped || !retryable(e) || s.failures >= this.retries) throw e;
+          s.failures++;
+          this.onProgress({ ...s, retrying: e.message });
+          await this.wait(this.retryMs);
+          continue;
+        }
         s.round++; s.net = Math.round((s.net + r.profit) * 100) / 100; s.staked = Math.round((s.staked + r.stake) * 100) / 100;
         if (r.status === 'won') s.won++; else s.lost++;
         this.onProgress({ ...s, last: r });

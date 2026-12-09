@@ -23,13 +23,15 @@ export function s(tag, attrs = {}, ...kids) {
 }
 
 export const esc = (x) => String(x ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+export const sleep = (ms) => (ms > 0 ? new Promise((r) => setTimeout(r, ms)) : Promise.resolve());
 export const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /** Global animation speed: 1 = normal, 0.5 = fast, ~0.05 with reduced motion. */
 let speed = 1;
 export const setSpeed = (v) => { speed = v; };
-export const dur = (ms) => Math.round(ms * (reducedMotion() ? 0.05 : speed));
+// In a hidden tab the browser stops animation frames and slows timers, so animations are skipped there:
+// rounds keep going at Deriv's pace and the screen shows the latest result when you come back.
+export const dur = (ms) => (typeof document !== 'undefined' && document.hidden ? 0 : Math.round(ms * (reducedMotion() ? 0.05 : speed)));
 
 export const easeOutCubic = (t) => 1 - (1 - t) ** 3;
 export const easeOutBack = (t) => { const c = 1.4; return 1 + (c + 1) * (t - 1) ** 3 + c * (t - 1) ** 2; };

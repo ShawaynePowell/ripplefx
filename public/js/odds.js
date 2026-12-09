@@ -127,7 +127,8 @@ export const fmtRatio = (x) => `${Number(x).toFixed(2)}×`;
  * Auto-play: should we stop before the next round?
  * net: profit so far (negative = down). stopLoss/takeProfit: 0 or empty = off.
  */
-export function autoStopReason({ round, rounds, net, stopLoss, takeProfit, balance, stake }) {
+export function autoStopReason({ round, rounds, net, stopLoss, takeProfit, balance, stake, until = 0, now = Date.now() }) {
+  if (until > 0 && now >= until) return 'Finished: the time you set is up.';
   if (stopLoss > 0 && net <= -stopLoss + 1e-9) return `Stopped: down ${fmtMoney(-net)}, your stop-loss was ${fmtMoney(stopLoss)}.`;
   if (takeProfit > 0 && net >= takeProfit - 1e-9) return `Stopped: up ${fmtMoney(net)}, your take-profit was ${fmtMoney(takeProfit)}.`;
   if (round >= rounds) return `Finished all ${rounds} rounds.`;
