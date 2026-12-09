@@ -95,7 +95,7 @@ export default {
         // Game-show finish on Deriv's settled digit (already known here; nothing changes but the timing):
         // one continuous slow-down with a long, slow tail, no pause and no overshoot. Over the last stretch
         // the drumroll builds and the host leans in, and it comes to rest dead centre on the digit.
-        const to = from + 1080 + extra, ease = (t) => 1 - (1 - t) ** 3, ms = dur(6500);
+        const to = from + 1080 + extra, ease = (t) => 1 - (1 - t) ** 3, ms = dur(4500);
         let tense = false;
         await tween(ms, (t) => {
           rot = from + (to - from) * ease(t); apply();
