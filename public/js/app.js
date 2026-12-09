@@ -1,5 +1,6 @@
 // RippleFX: boot, routing, header, lobby, history, settings, sign-in.
 import { ns, SANDBOX } from './ns.js';
+import { DERIV_APP_ID } from './config.js';
 import { setSound, sfx } from './sound.js';
 import { h, setSpeed } from './fx.js';
 import { Deriv } from './deriv.js';
@@ -105,14 +106,14 @@ app.toast = (msg, kind = '') => {
 
 // ---------- sign-in ----------
 function openSignIn() {
-  const clientId = app.settings.clientId || (MOCK ? 'mock-client' : '');
+  const clientId = app.settings.clientId || (MOCK ? 'mock-client' : DERIV_APP_ID);
   const oauthBtn = h('button', { class: 'play', type: 'button', disabled: !clientId, onclick: () => startOAuth(false) }, 'Sign in with Deriv');
   const signup = h('button', { class: 'ghost', type: 'button', disabled: !clientId, onclick: () => startOAuth(true) }, 'Create a Deriv account');
   const need = clientId ? null : h('p', { class: 'warn' }, 'Add your Deriv app ID in Settings first. Register the app at Deriv with this redirect address: ', h('code', {}, Auth.redirectUri()));
   const pat = h('form', { class: 'pat' },
     h('p', { class: 'sub' }, 'Or use a Deriv API token. It stays in this browser tab only and is gone when you close it.'),
     h('label', { class: 'field' }, h('small', {}, 'API token'), h('input', { name: 'token', type: 'password', autocomplete: 'off', required: true })),
-    h('label', { class: 'field' }, h('small', {}, 'App ID'), h('input', { name: 'appId', inputmode: 'numeric', required: true, value: app.settings.patAppId || '' })),
+    h('label', { class: 'field' }, h('small', {}, 'App ID'), h('input', { name: 'appId', inputmode: 'numeric', required: true, value: app.settings.patAppId || DERIV_APP_ID })),
     h('button', { class: 'ghost', type: 'submit' }, 'Sign in with token'));
   pat.addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -129,7 +130,7 @@ function openSignIn() {
 app.openSignIn = openSignIn;
 
 async function startOAuth(signupFlow) {
-  const clientId = app.settings.clientId || (MOCK ? 'mock-client' : '');
+  const clientId = app.settings.clientId || (MOCK ? 'mock-client' : DERIV_APP_ID);
   await Auth.startOAuth({ clientId, signup: signupFlow, ...(MOCK ? { authorizeUrl: '/mock/authorize.html' } : {}) });
 }
 
@@ -230,7 +231,7 @@ function settingsScreen() {
     type: 'button', class: S.speed === v ? 'on' : '', onclick: () => { S.speed = v; app.saveSettings(); setSpeed(v === 'fast' ? 0.5 : 1); route(); },
   }, v === 'fast' ? 'Fast' : 'Normal')));
   const appForm = h('form', { class: 'app-form' },
-    h('label', { class: 'field' }, h('small', {}, 'Deriv app ID (OAuth client ID)'), h('input', { name: 'clientId', value: S.clientId, autocomplete: 'off', placeholder: 'from Deriv’s registered apps' })),
+    h('label', { class: 'field' }, h('small', {}, 'Deriv app ID (OAuth client ID)'), h('input', { name: 'clientId', value: S.clientId, autocomplete: 'off', placeholder: DERIV_APP_ID ? `built in: ${DERIV_APP_ID}` : 'from Deriv’s registered apps' })),
     h('label', { class: 'field' }, h('small', {}, 'Token relay URL (optional)'), h('input', { name: 'relayUrl', value: S.relayUrl, autocomplete: 'off', placeholder: 'https://…/oauth2/token' })),
     h('p', { class: 'sub' }, 'Register this redirect address with Deriv: ', h('code', {}, Auth.redirectUri()), '. A relay is only needed if Deriv refuses to finish sign-in from the browser.'),
     h('button', { class: 'ghost', type: 'submit' }, 'Save'));
