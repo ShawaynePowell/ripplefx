@@ -67,6 +67,8 @@ test('Over/Under Wheel lands on the exit digit', async ({ page }) => {
   expect(r.won).toBe(true); // Over 5
   await expect(page.locator('.hub b')).toHaveText('7');
   await expect(page.locator('.wheel-wrap')).toHaveClass(/won/);
+  await expect(page.locator('.dealer')).toHaveAttribute('data-mood', 'won'); // the dealer cheers only once Deriv settles a win
+  await expect(page.locator('.dealer')).toHaveAttribute('data-mood', 'idle', { timeout: 6000 });
 });
 
 test('Golden Eggs cracks the egg of the exit digit', async ({ page }) => {

@@ -195,6 +195,63 @@ body[data-route="table"] .nav { display: none; }
 .wheel-wrap.won .hub { box-shadow: 0 0 0 6px var(--mint), 0 0 40px rgba(94,211,180,.5); }
 .wheel-wrap.lost .hub { box-shadow: 0 0 0 6px var(--rose); }
 
+/* dealer beside the wheel: decoration only, reacts after Deriv settles */
+.wheel-row { display: flex; align-items: flex-end; justify-content: center; gap: 2px; width: 100%; }
+.wheel-row .wheel-wrap { width: 250px; height: 250px; flex: none; }
+.wheel-row .hub { width: 80px; height: 80px; }
+.wheel-row .hub b { font-size: 40px; }
+.wheel-row .hub small { bottom: 11px; }
+.dealer { position: relative; width: 96px; flex: none; margin-bottom: -4px; }
+.dealer-svg { display: block; width: 100%; overflow: visible; }
+.dealer-svg * { transform-box: view-box; }
+.d-shadow { fill: rgba(0,0,0,.3); }
+.d-legs rect { fill: var(--plum-2); } .d-shoe { fill: var(--porcelain); opacity: .9; }
+.d-shirt { fill: var(--porcelain); }
+.d-vest { fill: var(--plum-3); stroke: var(--marigold); stroke-width: 1.5; }
+.d-btn { fill: var(--marigold); } .d-bow { fill: var(--rose); }
+.d-sleeve { stroke: var(--plum-3); stroke-width: 12; stroke-linecap: round; }
+.d-hair { fill: #2A1408; }
+.d-visor { fill: var(--mint); opacity: .85; }
+.d-eyes { fill: var(--aubergine); transform-origin: 60px 63px; animation: d-blink 4.2s infinite; }
+.d-cheek { fill: var(--rose); opacity: .35; }
+.d-mouth { fill: none; stroke: var(--aubergine); stroke-width: 2.4; stroke-linecap: round; display: none; }
+.m-spin, .m-won { fill: var(--aubergine); stroke: none; }
+.dealer[data-mood="idle"] .m-idle, .dealer[data-mood="spin"] .m-spin, .dealer[data-mood="won"] .m-won, .dealer[data-mood="lost"] .m-lost { display: inline; }
+.d-fig { transform-origin: 60px 200px; animation: d-breathe 3.2s ease-in-out infinite; }
+.d-head { transform-origin: 60px 84px; }
+.d-arm-l { transform-origin: 40px 98px; } .d-arm-r { transform-origin: 80px 98px; }
+.d-sparks { fill: var(--marigold); opacity: 0; transform-origin: 60px 70px; }
+.d-say { position: absolute; left: 50%; bottom: 100%; transform: translate(-30%, 4px); white-space: nowrap; font: 600 11px var(--body); color: var(--aubergine); background: var(--porcelain); padding: 5px 9px; border-radius: 10px 10px 10px 2px; opacity: 0; transition: opacity .2s, transform .2s; pointer-events: none; }
+.d-say:not(:empty) { opacity: 1; transform: translate(-30%, -2px); }
+.dealer[data-mood="won"] .d-say { background: var(--mint); }
+.dealer[data-mood="lost"] .d-say { background: var(--muted); }
+/* spin: flick the wheel with the right hand, then lean in and watch it */
+.dealer[data-mood="spin"] .d-arm-r { animation: d-flick .7s cubic-bezier(.3,.7,.3,1) forwards; }
+.dealer[data-mood="spin"] .d-fig { animation: d-lean .7s ease-out forwards; }
+.dealer[data-mood="spin"] .d-eyes { animation: d-watch .7s ease-out forwards; }
+/* won: jump with both arms up */
+.dealer[data-mood="won"] .d-fig { animation: d-jump .5s ease-out 2; }
+.dealer[data-mood="won"] .d-arm-l { animation: d-up-l .35s ease-out forwards; }
+.dealer[data-mood="won"] .d-arm-r { animation: d-up-r .35s ease-out forwards; }
+.dealer[data-mood="won"] .d-sparks { animation: d-spark 1.2s ease-out forwards; }
+/* lost: a small shrug */
+.dealer[data-mood="lost"] .d-arm-l { animation: d-shrug-l .4s ease-out forwards; }
+.dealer[data-mood="lost"] .d-arm-r { animation: d-shrug-r .4s ease-out forwards; }
+.dealer[data-mood="lost"] .d-head { animation: d-tilt .5s ease-out forwards; }
+@keyframes d-breathe { 50% { transform: translateY(1.5px) scaleY(.99); } }
+@keyframes d-blink { 0%, 94%, 100% { transform: scaleY(1); } 97% { transform: scaleY(.1); } }
+@keyframes d-flick { 0% { transform: rotate(0); } 35% { transform: rotate(-150deg); } 70% { transform: rotate(-55deg); } 100% { transform: rotate(-35deg); } }
+@keyframes d-lean { to { transform: rotate(4deg); } }
+@keyframes d-watch { to { transform: translate(3px, -1px); } }
+@keyframes d-jump { 50% { transform: translateY(-14px); } }
+@keyframes d-up-l { to { transform: rotate(150deg); } }
+@keyframes d-up-r { to { transform: rotate(-150deg); } }
+@keyframes d-spark { 0% { opacity: 0; transform: scale(.6); } 30% { opacity: 1; transform: scale(1.1); } 100% { opacity: 0; transform: scale(1); } }
+@keyframes d-shrug-l { to { transform: rotate(45deg) translateY(-3px); } }
+@keyframes d-shrug-r { to { transform: rotate(-45deg) translateY(-3px); } }
+@keyframes d-tilt { to { transform: rotate(-9deg); } }
+@media (max-width: 360px) { .dealer { width: 80px; } .wheel-row .wheel-wrap { width: 220px; height: 220px; } }
+
 /* eggs */
 .nest { display: grid; grid-template-columns: repeat(5, 1fr); gap: 16px 6px; padding: 22px 18px 18px; width: calc(100% - 32px); border-radius: var(--r-lg); background: radial-gradient(ellipse at 50% 120%, var(--plum-2), var(--plum) 70%); }
 .egg { display: grid; place-items: center; padding: 0; transition: opacity .3s, transform .3s; }

@@ -2,6 +2,7 @@
 import { h, s, tween, dur, easeOutQuart } from '../fx.js';
 import { clampBarrier, winDigits, contractLabel } from '../odds.js';
 import { seg, digitRow } from './controls.js';
+import { dealer } from './dealer.js';
 
 const R = 96;
 function seg10(i, r) {
@@ -39,7 +40,8 @@ export default {
     const hubDigit = h('b', {}, '–');
     const hubNote = h('small', {}, 'exit digit');
     const wrap = h('div', { class: 'wheel-wrap' }, h('div', { class: 'pointer' }), svg, h('div', { class: 'hub' }, hubDigit, hubNote));
-    stage.append(wrap);
+    const host = dealer();
+    stage.append(h('div', { class: 'wheel-row' }, host.el, wrap));
 
     let rot = 0, spinning = false, raf = 0;
     const apply = () => g.setAttribute('transform', `rotate(${rot})`);
@@ -50,6 +52,7 @@ export default {
         labels.forEach((el, i) => el.classList.toggle('lit', wins.has(i)));
       },
       wait() {
+        host.spin();
         spinning = true; hubDigit.textContent = '…'; wrap.classList.remove('won', 'lost');
         let last = performance.now(), v = 0;
         const step = (now) => {
@@ -70,8 +73,9 @@ export default {
         rot = to % 360; apply();
         hubDigit.textContent = String(r.exitDigit);
         wrap.classList.add(r.status);
+        host.react(r.status, dur(2600));
       },
-      stop() { spinning = false; cancelAnimationFrame(raf); },
+      stop() { spinning = false; cancelAnimationFrame(raf); host.idle(); },
     };
   },
 };
