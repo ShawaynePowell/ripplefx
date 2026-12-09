@@ -85,8 +85,8 @@ export default {
         const from = rot;
         const target = -r.exitDigit * 36; // that digit's segment under the pointer
         const extra = ((target - from) % 360 + 360) % 360;
-        const to = from + 720 + extra;
-        await tween(dur(2200), (t) => { rot = from + (to - from) * t; apply(); }, easeOutQuart);
+        const to = from + 1080 + extra; // three more full turns, then ease into the settled digit
+        await tween(dur(4000), (t) => { rot = from + (to - from) * t; apply(); }, easeOutQuart);
         rot = to % 360; peg = Math.floor(rot / 36); apply();
         wrap.classList.remove('spinning');
         hubDigit.textContent = String(r.exitDigit);
