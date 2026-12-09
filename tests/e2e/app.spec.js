@@ -319,3 +319,29 @@ test('a settled win throws coins; a loss does not', async ({ page }) => {
   await page.locator('.banner.show.lost').waitFor({ timeout: 15000 });
   await expect(page.locator('.burst')).toHaveCount(0);
 });
+
+test('each table keeps a running profit/loss total, separate from the balance', async ({ page }) => {
+  await boot(page);
+  await signIn(page);
+  await page.goto('/?mock=1#/t/coin');
+  const run = page.locator('.run');
+  await expect(run.locator('.run-net')).toHaveText('$0.00');
+  await page.evaluate(() => { window.__mock.cfg.nextDigits = Array(40).fill(8); }); // Even wins
+  await page.locator('.slip .play').click();
+  await page.locator('.banner.show.won').waitFor({ timeout: 15000 });
+  await page.waitForTimeout(1600);
+  await page.evaluate(() => { window.__mock.cfg.nextDigits = Array(40).fill(3); }); // then a loss
+  await page.locator('.slip .play').click();
+  await page.locator('.banner.show.lost').waitFor({ timeout: 15000 });
+  const net = await page.evaluate(() => Math.round(window.__mock.contracts.slice(-2).reduce((s, c) => s + (c.won ? c.payout - c.buy : -c.buy), 0) * 100) / 100);
+  await expect(run.locator('.run-net')).toHaveText(`${net > 0 ? '+' : net < 0 ? '−' : ''}$${Math.abs(net).toFixed(2)}`);
+  await expect(run.locator('.run-sub')).toHaveText('2 rounds, 1 won, $2.00 staked');
+  await expect(run).toHaveAttribute('data-sign', net > 0 ? 'up' : 'down');
+  // another table keeps its own total; coming back keeps this one
+  await page.goto('/?mock=1#/t/wheel');
+  await expect(page.locator('.run .run-net')).toHaveText('$0.00');
+  await page.goto('/?mock=1#/t/coin');
+  await expect(page.locator('.run .run-sub')).toHaveText('2 rounds, 1 won, $2.00 staked');
+  await page.locator('.run-reset').click();
+  await expect(page.locator('.run .run-net')).toHaveText('$0.00');
+});

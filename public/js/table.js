@@ -56,7 +56,34 @@ export function tableScreen(app, game) {
   const gate = h('p', { class: 'gate', hidden: true });
   const slip = h('section', { class: 'slip' }, controls, oddsBox, cost, stakeRow, h('div', { class: 'actions' }, playBtn, autoBtn), gate);
   const autoBar = h('div', { class: 'autobar', hidden: true });
-  const root = h('main', { class: 'screen table', 'data-table': game.id }, bar, stageWrap, autoBar, slip);
+  // Running total for this table: net profit or loss of the rounds played here, kept per account for this tab.
+  // Separate from the account balance in the header.
+  const runNet = h('b', { class: 'run-net' }), runSub = h('small', { class: 'run-sub' });
+  const runReset = h('button', { class: 'run-reset', type: 'button', onclick: () => { saveRun({ net: 0, n: 0, won: 0, staked: 0 }); paintRun(); } }, 'Reset');
+  const run = h('section', { class: 'run', 'aria-live': 'polite', 'aria-label': 'This table’s running total' },
+    h('div', {}, h('small', { class: 'run-label' }, 'This table'), runNet), runSub, runReset);
+  const runKey = () => `${app.mock ? 'decima.test.run.' : 'decima.run.'}${app.account?.account_id || 'none'}.${game.id}`;
+  const loadRun = () => { try { return { net: 0, n: 0, won: 0, staked: 0, ...JSON.parse(sessionStorage.getItem(runKey()) || '{}') }; } catch { return { net: 0, n: 0, won: 0, staked: 0 }; } };
+  const saveRun = (v) => sessionStorage.setItem(runKey(), JSON.stringify(v));
+  function addRun(r) {
+    const v = loadRun();
+    v.net = Math.round((v.net + Number(r.profit)) * 100) / 100; v.n += 1; v.won += r.status === 'won' ? 1 : 0;
+    v.staked = Math.round((v.staked + Number(r.stake)) * 100) / 100;
+    saveRun(v); paintRun(true);
+  }
+  function paintRun(bump = false) {
+    const v = loadRun(), cur = app.currency();
+    run.hidden = !app.account;
+    run.dataset.sign = v.net > 0 ? 'up' : v.net < 0 ? 'down' : 'flat';
+    runNet.textContent = v.n ? fmtSigned(v.net, cur) : fmtMoney(0, cur);
+    runSub.textContent = v.n
+      ? `${v.n} round${v.n === 1 ? '' : 's'}, ${v.won} won, ${fmtMoney(v.staked, cur)} staked`
+      : 'No rounds yet. Your profit or loss here shows after each round.';
+    runReset.hidden = !v.n;
+    if (bump) { runNet.classList.remove('bump'); void runNet.offsetWidth; runNet.classList.add('bump'); }
+  }
+  paintRun();
+  const root = h('main', { class: 'screen table', 'data-table': game.id }, bar, stageWrap, run, autoBar, slip);
 
   stageApi = game.mount(stage, ctx);
 
@@ -173,6 +200,7 @@ export function tableScreen(app, game) {
       h('span', {}, describe(r, spec)));
     buzz(r.status === 'won' ? [20, 40, 20] : 30);
     if (r.status === 'won') { sfx('win', r.payout / r.stake); burst(stageWrap, r.payout / r.stake); } else sfx('lose');
+    addRun(r);
     app.recordRound({
       id: r.id, game: game.id, gameName: game.name, label: game.label(pick), contract_type: r.contract_type, barrier: spec.barrier,
       symbol, stake: r.stake, payout: r.payout, profit: r.profit, status: r.status, exitDigit: r.exitDigit, exitQuote: r.exitQuote,
@@ -271,7 +299,7 @@ export function tableScreen(app, game) {
   setPick(pick);
   refreshGate();
   app.deriv.watchTicks(symbol, onTick).then((off) => { unTick = off; requote(); }).catch(() => {});
-  const offAcct = app.onAccount(() => { refreshGate(); stakeRow.querySelector('.cur').textContent = app.currency() === 'USD' ? '$' : ''; requote(); });
+  const offAcct = app.onAccount(() => { refreshGate(); paintRun(); stakeRow.querySelector('.cur').textContent = app.currency() === 'USD' ? '$' : ''; requote(); });
   root.cleanup = () => { auto?.stop(); unTick?.(); offAcct(); stageApi.stop?.(); stageApi.destroy?.(); clearTimeout(qTimer); };
   return root;
 }

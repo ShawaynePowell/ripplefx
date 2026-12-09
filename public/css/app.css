@@ -540,3 +540,15 @@ hr { border: 0; border-top: 1px solid rgba(255,244,224,.1); }
 .chest svg { filter: drop-shadow(0 6px 5px rgba(0,0,0,.45)); }
 .chest.open .shine { fill: rgba(255,214,107,.55); animation: glowpulse 1s ease-in-out infinite alternate; transform-origin: 32px 24px; transform-box: view-box; }
 @keyframes glowpulse { to { transform: scale(1.25); opacity: .7; } }
+
+/* running total for this table (not the account balance) */
+.run { margin: 0 16px 10px; display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 4px 14px; padding: 10px 14px; border-radius: var(--r-md);
+  background: linear-gradient(90deg, rgba(255,244,224,.06), transparent), var(--aubergine); box-shadow: inset 0 0 0 1px rgba(255,244,224,.08); }
+.run > div { display: flex; flex-direction: column; }
+.run-label { font-size: 11px; color: var(--muted); }
+.run-net { font: 900 20px var(--display); font-variant-numeric: tabular-nums; color: var(--porcelain); line-height: 1.15; }
+.run[data-sign="up"] { box-shadow: inset 3px 0 0 var(--mint), inset 0 0 0 1px rgba(94,211,180,.2); } .run[data-sign="up"] .run-net { color: var(--mint); }
+.run[data-sign="down"] { box-shadow: inset 3px 0 0 var(--rose), inset 0 0 0 1px rgba(255,92,122,.2); } .run[data-sign="down"] .run-net { color: var(--rose); }
+.run-sub { font-size: 12px; color: var(--muted); line-height: 1.35; }
+.run-reset { font-size: 12px; color: var(--muted); padding: 6px 10px; border-radius: 999px; background: var(--plum); }
+.run-net.bump { animation: pop .35s cubic-bezier(.3,1.6,.5,1); display: inline-block; }
