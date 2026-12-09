@@ -659,3 +659,17 @@ hr { border: 0; border-top: 1px solid rgba(233,245,241,.1); }
   .reel { width: 72px; } .reels { gap: 8px; }
   .stage-wrap { justify-content: center; padding-bottom: 18px; }
 }
+
+/* Riptide suspense: lights slow to a heartbeat, pointer quivers, the host leans in */
+.wheel-wrap.suspense .bulb { animation: heartbeat .9s ease-in-out infinite; animation-delay: 0s; }
+@keyframes heartbeat { 0%, 100% { opacity: .35; } 15% { opacity: 1; } 30% { opacity: .5; } 45% { opacity: 1; } }
+.wheel-wrap.suspense .pointer { animation: quiver .12s linear infinite alternate; }
+@keyframes quiver { from { transform: translateX(-50%) rotate(-3deg); } to { transform: translateX(-50%) rotate(3deg); } }
+.wheel-wrap.suspense .hub b { animation: hubpulse .9s ease-in-out infinite; }
+@keyframes hubpulse { 50% { transform: scale(1.15); opacity: .6; } }
+.stage-wrap:has(.wheel-wrap.suspense)::before { opacity: 1; transform: scale(.82); transition: transform 1.2s, opacity .6s; }
+.dealer[data-mood="hold"] .m-spin { display: inline; }
+.dealer[data-mood="hold"] .d-fig { animation: d-lean .8s ease-out forwards; }
+.dealer[data-mood="hold"] .d-head { animation: d-look .8s ease-out forwards; }
+.dealer[data-mood="hold"] .d-iris { transform: translate(1.4px, .3px); }
+@media (prefers-reduced-motion: reduce) { .wheel-wrap.suspense .bulb, .wheel-wrap.suspense .pointer, .wheel-wrap.suspense .hub b { animation: none; } }

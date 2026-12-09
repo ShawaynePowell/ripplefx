@@ -67,6 +67,15 @@ const SOUNDS = {
     const now = ctx.currentTime; if (now - lastTick < 0.028) return; lastTick = now;
     noise({ len: 0.03, freq: 2600, Q: 4, vol: 0.35 }); tone(1500, { len: 0.025, type: 'square', vol: 0.04, q: 3000 });
   },
+  // a softer, heavier click for the slow crawl past each peg
+  clack() { noise({ len: 0.05, freq: 1400, Q: 3, vol: 0.45 }); tone(620, { len: 0.06, type: 'square', vol: 0.05, q: 1800, to: 480 }); },
+  // snare roll that tightens and swells for `secs`
+  drumroll(secs = 2.5) {
+    let at = 0, gap = 0.09;
+    while (at < secs) { const k = at / secs; noise({ at, len: 0.05, freq: 1800, Q: 0.9, vol: 0.06 + 0.16 * k }); at += gap; gap = Math.max(0.045, gap * 0.985); }
+    tone(55, { len: secs, type: 'sine', vol: 0.12, to: 82, attack: secs * 0.8 });
+  },
+  thump() { tone(90, { len: 0.25, type: 'sine', vol: 0.45, to: 45 }); noise({ len: 0.08, freq: 500, Q: 1, vol: 0.2 }); },
   whoosh() { noise({ len: 0.45, type: 'bandpass', freq: 400, to: 2400, Q: 0.8, vol: 0.28, attack: 0.12 }); },
   flip() { ping(2400, 0, 0.12, 0.35); noise({ len: 0.5, freq: 900, to: 2500, Q: 0.7, vol: 0.18, attack: 0.08 }); },
   coinland() { ping(1850, 0, 0.22, 0.9); ping(1850, 0.12, 0.1, 0.5); ping(1850, 0.2, 0.05, 0.3); },

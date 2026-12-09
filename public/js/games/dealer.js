@@ -86,7 +86,7 @@ const svg = `<svg viewBox="0 0 120 240" class="dealer-svg" aria-hidden="true">
   </g>
 </svg>`;
 
-const LINES = { spin: 'No more bets.', won: 'It pays!', lost: 'Not this time.' };
+const LINES = { spin: 'No more bets.', hold: 'Wait for it…', won: 'It pays!', lost: 'Not this time.' };
 
 export function dealer() {
   const say = h('p', { class: 'd-say', 'aria-hidden': 'true' }, '');
@@ -103,6 +103,7 @@ export function dealer() {
   return {
     el,
     spin: () => mood('spin'),
+    hold: () => mood('hold'),
     react(status, holdMs) { mood(status); timer = setTimeout(() => mood('idle'), holdMs); },
     idle: () => mood('idle'),
   };

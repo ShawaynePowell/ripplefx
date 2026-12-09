@@ -1,5 +1,5 @@
 // Over/Under Wheel → DIGITOVER / DIGITUNDER, 1 tick. The wheel stops on Deriv's exit digit.
-import { h, s, tween, dur, easeOutQuart } from '../fx.js';
+import { h, s, tween, dur, sleep, easeOutCubic, easeOutBack } from '../fx.js';
 import { clampBarrier, winDigits, contractLabel } from '../odds.js';
 import { seg, digitRow } from './controls.js';
 import { dealer } from './dealer.js';
@@ -63,11 +63,11 @@ export default {
     stage.append(h('div', { class: 'wheel-row' }, host.el, wrap));
 
     let rot = 0, spinning = false, raf = 0;
-    let peg = 0;
+    let peg = 0, crawl = false;
     const apply = () => {
       g.setAttribute('transform', `rotate(${rot})`);
-      const p = Math.floor(rot / 36); // a peg passes the pointer every 36°
-      if (p !== peg) { peg = p; sfx('tick'); }
+      const p = Math.floor((rot - 18) / 36); // pegs sit on segment edges, 18° either side of a digit
+      if (p !== peg) { peg = p; sfx(crawl ? 'clack' : 'tick'); }
     };
     return {
       pick(p) {
@@ -92,15 +92,28 @@ export default {
         const from = rot;
         const target = -r.exitDigit * 36; // that digit's segment under the pointer
         const extra = ((target - from) % 360 + 360) % 360;
-        const to = from + 1080 + extra; // three more full turns, then ease into the settled digit
-        await tween(dur(4000), (t) => { rot = from + (to - from) * t; apply(); }, easeOutQuart);
-        rot = to % 360; peg = Math.floor(rot / 36); apply();
-        wrap.classList.remove('spinning');
+        // Game-show finish on Deriv's settled digit (already known here; nothing changes but the timing):
+        // 1) three turns slowing to a dead stop against the peg a segment and a half short,
+        const to = from + 1080 + extra, stall = to - 54;
+        await tween(dur(3400), (t) => { rot = from + (stall - from) * t; apply(); }, easeOutCubic);
+        // 2) it hangs there; drumroll, the host leans in,
+        crawl = true; wrap.classList.add('suspense'); host.hold(); sfx('drumroll', dur(2900) / 1000);
+        await sleep(dur(550));
+        // 3) then crawls over, catching on each peg, and tips a hair past before settling back.
+        const drag = 0.88, k = 36 / (2 * Math.PI);
+        await tween(dur(2400), (t) => {
+          const x = stall + 54 * t;
+          rot = x - drag * k * Math.sin((x - stall) / k); apply(); // nearly stops at every peg (x - stall = 0, 36)
+        }, (t) => easeOutBack(t * t * (3 - 2 * t))); // eases off the peg slowly, tips past, rolls back
+        crawl = false;
+        rot = to % 360; peg = Math.floor((rot - 18) / 36); apply();
+        sfx('thump'); await sleep(dur(260));
+        wrap.classList.remove('spinning', 'suspense');
         hubDigit.textContent = String(r.exitDigit);
         wrap.classList.add(r.status);
         host.react(r.status, dur(2600));
       },
-      stop() { spinning = false; cancelAnimationFrame(raf); host.idle(); wrap.classList.remove('spinning'); },
+      stop() { spinning = false; crawl = false; cancelAnimationFrame(raf); host.idle(); wrap.classList.remove('spinning', 'suspense'); },
     };
   },
 };
