@@ -1,5 +1,5 @@
 // Over/Under Wheel → DIGITOVER / DIGITUNDER, 1 tick. The wheel stops on Deriv's exit digit.
-import { h, s, tween, dur, sleep, easeOutCubic, easeOutBack } from '../fx.js';
+import { h, s, tween, dur, sleep, easeOutCubic } from '../fx.js';
 import { clampBarrier, winDigits, contractLabel } from '../odds.js';
 import { seg, digitRow } from './controls.js';
 import { dealer } from './dealer.js';
@@ -93,18 +93,19 @@ export default {
         const target = -r.exitDigit * 36; // that digit's segment under the pointer
         const extra = ((target - from) % 360 + 360) % 360;
         // Game-show finish on Deriv's settled digit (already known here; nothing changes but the timing):
-        // 1) three turns slowing to a dead stop against the peg a segment and a half short,
-        const to = from + 1080 + extra, stall = to - 54;
+        // 1) three turns slowing to a stop, centred on the number two before Deriv's digit,
+        const to = from + 1080 + extra, stall = to - 72;
         await tween(dur(3400), (t) => { rot = from + (stall - from) * t; apply(); }, easeOutCubic);
         // 2) it hangs there; drumroll, the host leans in,
-        crawl = true; wrap.classList.add('suspense'); host.hold(); sfx('drumroll', dur(2900) / 1000);
-        await sleep(dur(550));
-        // 3) then crawls over, catching on each peg, and tips a hair past before settling back.
-        const drag = 0.88, k = 36 / (2 * Math.PI);
-        await tween(dur(2400), (t) => {
-          const x = stall + 54 * t;
-          rot = x - drag * k * Math.sin((x - stall) / k); apply(); // nearly stops at every peg (x - stall = 0, 36)
-        }, (t) => easeOutBack(t * t * (3 - 2 * t))); // eases off the peg slowly, tips past, rolls back
+        crawl = true; wrap.classList.add('suspense'); host.hold(); sfx('drumroll', dur(3000) / 1000);
+        await sleep(dur(600));
+        // 3) then creeps over two pegs (it nearly stops on each) and comes to rest dead centre: no overshoot.
+        // The drag term is zero at both ends (x - stall = 0 and 72), so it starts and stops exactly on a number.
+        const drag = 0.85, k = 36 / (2 * Math.PI);
+        await tween(dur(2600), (t) => {
+          const x = stall + 72 * t;
+          rot = x - drag * k * Math.sin((x - stall - 18) / k); apply(); // slowest where x - stall = 18, 54 (the pegs)
+        }, (t) => t * t * (3 - 2 * t)); // slow off the mark, slow into the stop
         crawl = false;
         rot = to % 360; peg = Math.floor((rot - 18) / 36); apply();
         sfx('thump'); await sleep(dur(260));
