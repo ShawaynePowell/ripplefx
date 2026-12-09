@@ -1,5 +1,6 @@
 // The lounge (home): the live Ripple pool, its read-outs and the bots on the floor.
 // Everything drawn here is a real Deriv tick; nothing is simulated.
+import { ns } from './ns.js';
 import { h, reducedMotion } from './fx.js';
 import { lastDigit } from './odds.js';
 import { MARKETS, marketName } from './markets.js';
@@ -223,7 +224,7 @@ export function lounge(app, GAMES) {
 
   // ---- bots on the floor ----
   const runFor = (g) => {
-    try { return JSON.parse(sessionStorage.getItem(`${app.mock ? 'decima.test.run.' : 'decima.run.'}${app.account?.account_id || 'none'}.${g.id}`) || 'null'); } catch { return null; }
+    try { return JSON.parse(sessionStorage.getItem(ns(`${app.mock ? 'decima.test.run.' : 'decima.run.'}${app.account?.account_id || 'none'}.${g.id}`)) || 'null'); } catch { return null; }
   };
   const booths = h('div', { class: 'floor' }, GAMES.map((g) => {
     const run = app.account ? runFor(g) : null;

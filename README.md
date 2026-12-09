@@ -30,3 +30,24 @@ node tools/screens.mjs   # screenshots of every screen into design/shots/app
 
 ## Honesty
 No simulated or "practice real" mode, no invented results. No table has an edge: every Deriv contract pays back less than its fair odds.
+
+## Live and sandbox
+
+Two branches, one GitHub Pages site (published by `.github/workflows/pages.yml` on every push to either):
+
+| Branch | Site | Use |
+|---|---|---|
+| `main` | https://shawaynepowell.github.io/ripplefx/ | Live |
+| `sandbox` | https://shawaynepowell.github.io/ripplefx/sandbox/ | Testing; shows a red "Sandbox" badge |
+
+The sandbox keeps its own settings, sign-in and running totals (keys prefixed `sandbox.`), so nothing tested there touches live.
+
+Workflow: every change goes to `sandbox` first. Once it has been tried on the sandbox site, promote it:
+
+```bash
+git push origin sandbox:main
+```
+
+That fast-forwards live to exactly what was tested. Never commit straight to `main`.
+
+Deriv sign-in: add both site addresses as redirect URLs on your Deriv app, or use an API token in Settings.

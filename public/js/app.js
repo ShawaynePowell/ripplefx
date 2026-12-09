@@ -1,4 +1,5 @@
 // RippleFX: boot, routing, header, lobby, history, settings, sign-in.
+import { ns, SANDBOX } from './ns.js';
 import { setSound, sfx } from './sound.js';
 import { h, setSpeed } from './fx.js';
 import { Deriv } from './deriv.js';
@@ -63,6 +64,7 @@ function renderHeader() {
   header.replaceChildren(
     h('a', { class: 'mark', href: '#/', 'aria-label': 'RippleFX lounge' }, token(), h('span', { class: 'word' }, 'Ripple', h('b', {}, 'FX'))),
     MOCK ? h('span', { class: 'mock-badge', title: 'Using the local test server, not Deriv' }, 'Test') : '',
+    SANDBOX ? h('span', { class: 'sandbox-badge', title: 'Sandbox site: changes are tested here before going live. Settings and sign-in are kept apart from the live site.' }, 'Sandbox') : '',
     right);
 }
 
@@ -138,7 +140,7 @@ async function connect() {
     const accounts = await app.deriv.useAuth(Auth.headersFor(auth));
     app.accounts = accounts.filter((a) => a.status !== 'disabled');
     if (!app.accounts.length) throw new Error('Deriv returned no trading accounts for this sign-in.');
-    const savedId = sessionStorage.getItem(MOCK ? 'decima.test.account' : 'decima.account');
+    const savedId = sessionStorage.getItem(ns(MOCK ? 'decima.test.account' : 'decima.account'));
     const pick = app.accounts.find((a) => a.account_id === savedId) || app.accounts.find((a) => a.account_type === 'demo') || app.accounts[0];
     await useAccount(pick);
   } catch (e) {
@@ -179,7 +181,7 @@ function openAccounts() {
 function signOut() {
   Auth.signOut(); app.deriv.signOut();
   app.account = null; app.accounts = []; app.balance = null;
-  sessionStorage.removeItem(MOCK ? 'decima.test.account' : 'decima.account');
+  sessionStorage.removeItem(ns(MOCK ? 'decima.test.account' : 'decima.account'));
   app.changed(); route();
 }
 

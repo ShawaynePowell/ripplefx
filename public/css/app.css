@@ -673,3 +673,4 @@ hr { border: 0; border-top: 1px solid rgba(233,245,241,.1); }
 .dealer[data-mood="hold"] .d-head { animation: d-look .8s ease-out forwards; }
 .dealer[data-mood="hold"] .d-iris { transform: translate(1.4px, .3px); }
 @media (prefers-reduced-motion: reduce) { .wheel-wrap.suspense .bulb, .wheel-wrap.suspense .pointer, .wheel-wrap.suspense .hub b { animation: none; } }
+.sandbox-badge { white-space: nowrap; font-size: 11px; font-weight: 800; color: var(--abyss); background: var(--coral); padding: 3px 8px; border-radius: 999px; }

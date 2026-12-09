@@ -1,11 +1,12 @@
 // Saved settings and round history (localStorage). No tokens here: those stay in sessionStorage (auth.js).
+import { ns } from './ns.js';
 
-const SETTINGS = 'decima.settings';
-const HISTORY = 'decima.history.';
+const SETTINGS = ns('decima.settings');
+const HISTORY = ns('decima.history.');
 // sessionStorage: real-money play resets to off in every new tab. The local test server uses its own key,
 // so turning it on there never carries over to real Deriv in the same tab.
-let REAL = 'decima.realAllowed';
-export const useTestKeys = () => { REAL = 'decima.test.realAllowed'; };
+let REAL = ns('decima.realAllowed');
+export const useTestKeys = () => { REAL = ns('decima.test.realAllowed'); };
 
 const defaults = { clientId: '', relayUrl: '', speed: 'normal', sound: true, markets: {}, picks: {}, stakes: {} };
 

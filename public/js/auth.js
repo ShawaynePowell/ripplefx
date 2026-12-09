@@ -1,10 +1,11 @@
 // Sign-in with Deriv: OAuth 2.0 authorization code + PKCE (auth.deriv.com), or an API token as a fallback.
 // The token lives in sessionStorage only: never localStorage, files, logs or URLs.
+import { ns } from './ns.js';
 
-let AUTH_KEY = 'decima.auth';
+let AUTH_KEY = ns('decima.auth');
 /** The local test server keeps its sign-in apart from real Deriv's. */
-export const useTestKeys = () => { AUTH_KEY = 'decima.test.auth'; };
-const PKCE_KEY = 'decima.pkce';
+export const useTestKeys = () => { AUTH_KEY = ns('decima.test.auth'); };
+const PKCE_KEY = ns('decima.pkce');
 export const AUTH_BASE = 'https://auth.deriv.com/oauth2';
 
 const b64url = (bytes) => btoa(String.fromCharCode(...new Uint8Array(bytes))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');

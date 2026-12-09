@@ -1,0 +1,44 @@
+# Publishes both versions to GitHub Pages as one site:
+#   main    -> https://<user>.github.io/ripplefx/          (live)
+#   sandbox -> https://<user>.github.io/ripplefx/sandbox/  (testing)
+# A push to either branch rebuilds the site from the latest of both.
+name: Publish live and sandbox
+
+on:
+  push:
+    branches: [main, sandbox]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - name: Get live (main)
+        uses: actions/checkout@v4
+        with: { ref: main, path: live }
+      - name: Get sandbox
+        uses: actions/checkout@v4
+        with: { ref: sandbox, path: sbx }
+      - name: Assemble the site
+        run: |
+          mkdir -p site/sandbox
+          cp -R live/public/. site/
+          cp -R sbx/public/. site/sandbox/
+          touch site/.nojekyll
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: site }
+      - id: deploy
+        uses: actions/deploy-pages@v4

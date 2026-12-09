@@ -1,4 +1,5 @@
 // A table screen: the game's stage, the pick, live odds from Deriv, stake, Play and Auto-play.
+import { ns } from './ns.js';
 import { h, sleep, dur, buzz, burst } from './fx.js';
 import { sfx, setSound, soundOn } from './sound.js';
 import { odds, groupOdds, isDigit, digitChance, fmtMoney, fmtSigned, fmtPct, fmtRatio, contractLabel, lastDigit } from './odds.js';
@@ -65,7 +66,7 @@ export function tableScreen(app, game) {
   const runReset = h('button', { class: 'run-reset', type: 'button', onclick: () => { saveRun({ net: 0, n: 0, won: 0, staked: 0 }); paintRun(); } }, 'Reset');
   const run = h('section', { class: 'run', 'aria-live': 'polite', 'aria-label': 'This table’s running total' },
     h('div', {}, h('small', { class: 'run-label' }, 'This table'), runNet), runSub, runReset);
-  const runKey = () => `${app.mock ? 'decima.test.run.' : 'decima.run.'}${app.account?.account_id || 'none'}.${game.id}`;
+  const runKey = () => ns(`${app.mock ? 'decima.test.run.' : 'decima.run.'}${app.account?.account_id || 'none'}.${game.id}`);
   const loadRun = () => { try { return { net: 0, n: 0, won: 0, staked: 0, ...JSON.parse(sessionStorage.getItem(runKey()) || '{}') }; } catch { return { net: 0, n: 0, won: 0, staked: 0 }; } };
   const saveRun = (v) => sessionStorage.setItem(runKey(), JSON.stringify(v));
   function addRun(r) {
