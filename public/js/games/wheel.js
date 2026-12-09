@@ -3,6 +3,8 @@ import { h, s, tween, dur, easeOutQuart } from '../fx.js';
 import { clampBarrier, winDigits, contractLabel } from '../odds.js';
 import { seg, digitRow } from './controls.js';
 import { dealer } from './dealer.js';
+import { sfx } from '../sound.js';
+import { useLooks } from './looks.js';
 
 const R = 96;
 function seg10(i, r) {
@@ -23,6 +25,7 @@ export default {
     ];
   },
   mount(stage) {
+    useLooks();
     const g = s('g');
     const segs = [], labels = [];
     for (let i = 0; i < 10; i++) {
@@ -36,7 +39,16 @@ export default {
       const am = (i * 36 - 108) * Math.PI / 180;
       g.append(s('circle', { cx: (R - 1) * Math.cos(am), cy: (R - 1) * Math.sin(am), r: 3, class: 'wpeg' }));
     }
-    const svg = s('svg', { viewBox: '-104 -104 208 208', class: 'wheel', 'aria-hidden': 'true' }, g);
+    const bulbs = s('g', { class: 'bulbs' });
+    for (let i = 0; i < 24; i++) {
+      const a = (i * 15 - 90) * Math.PI / 180;
+      const b = s('circle', { cx: 104 * Math.cos(a), cy: 104 * Math.sin(a), r: 2.8, class: 'bulb' });
+      b.style.setProperty('--i', i);
+      bulbs.append(b);
+    }
+    const svg = s('svg', { viewBox: '-112 -112 224 224', class: 'wheel', 'aria-hidden': 'true' },
+      s('circle', { r: 108, class: 'wframe' }), s('circle', { r: 99, class: 'wframe-in' }), g,
+      s('circle', { r: 96, class: 'wgloss' }), bulbs);
     const hubDigit = h('b', {}, '–');
     const hubNote = h('small', {}, 'exit digit');
     const wrap = h('div', { class: 'wheel-wrap' }, h('div', { class: 'pointer' }), svg, h('div', { class: 'hub' }, hubDigit, hubNote));
@@ -44,7 +56,12 @@ export default {
     stage.append(h('div', { class: 'wheel-row' }, host.el, wrap));
 
     let rot = 0, spinning = false, raf = 0;
-    const apply = () => g.setAttribute('transform', `rotate(${rot})`);
+    let peg = 0;
+    const apply = () => {
+      g.setAttribute('transform', `rotate(${rot})`);
+      const p = Math.floor(rot / 36); // a peg passes the pointer every 36°
+      if (p !== peg) { peg = p; sfx('tick'); }
+    };
     return {
       pick(p) {
         const wins = new Set(winDigits(p.type, p.barrier));
@@ -52,7 +69,7 @@ export default {
         labels.forEach((el, i) => el.classList.toggle('lit', wins.has(i)));
       },
       wait() {
-        host.spin();
+        host.spin(); sfx('whoosh'); wrap.classList.add('spinning');
         spinning = true; hubDigit.textContent = '…'; wrap.classList.remove('won', 'lost');
         let last = performance.now(), v = 0;
         const step = (now) => {
@@ -70,12 +87,13 @@ export default {
         const extra = ((target - from) % 360 + 360) % 360;
         const to = from + 720 + extra;
         await tween(dur(2200), (t) => { rot = from + (to - from) * t; apply(); }, easeOutQuart);
-        rot = to % 360; apply();
+        rot = to % 360; peg = Math.floor(rot / 36); apply();
+        wrap.classList.remove('spinning');
         hubDigit.textContent = String(r.exitDigit);
         wrap.classList.add(r.status);
         host.react(r.status, dur(2600));
       },
-      stop() { spinning = false; cancelAnimationFrame(raf); host.idle(); },
+      stop() { spinning = false; cancelAnimationFrame(raf); host.idle(); wrap.classList.remove('spinning'); },
     };
   },
 };

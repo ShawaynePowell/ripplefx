@@ -2,6 +2,8 @@
 import { h, sleep, dur } from '../fx.js';
 import { contractLabel } from '../odds.js';
 import { seg, digitRow } from './controls.js';
+import { sfx } from '../sound.js';
+import { useLooks } from './looks.js';
 
 const chestSvg = (d) => `<svg viewBox="0 0 64 60" aria-hidden="true">
   <g class="lid"><path d="M6 24 C6 10 18 6 32 6 C46 6 58 10 58 24 Z" class="wood"/><path d="M6 24 C6 10 18 6 32 6 C46 6 58 10 58 24" class="band"/><rect x="29" y="6" width="6" height="18" class="strap"/></g>
@@ -22,6 +24,7 @@ export default {
     ];
   },
   mount(stage, ctx) {
+    useLooks();
     const chests = [];
     const vault = h('div', { class: 'vault' });
     for (let d = 0; d < 10; d++) {
@@ -30,15 +33,19 @@ export default {
       chests.push(c); vault.append(c);
     }
     stage.append(vault);
+    let shakes = 0;
+    const quiet = () => { clearInterval(shakes); shakes = 0; };
     return {
       pick(p) { chests.forEach((c, d) => c.classList.toggle('picked', d === p.barrier)); vault.dataset.type = p.type; },
       wait() {
         chests.forEach((c) => c.classList.remove('open', 'dim', 'won', 'lost'));
         vault.classList.remove('done');
         vault.classList.add('rattle');
+        quiet(); sfx('rattle'); shakes = setInterval(() => sfx('rattle'), 350);
       },
       async land(r) {
-        vault.classList.remove('rattle');
+        vault.classList.remove('rattle'); quiet();
+        sfx('creak');
         const c = chests[r.exitDigit];
         c.classList.add('open', r.status);
         await sleep(dur(200));
@@ -46,7 +53,7 @@ export default {
         vault.classList.add('done');
         await sleep(dur(600));
       },
-      stop() { vault.classList.remove('rattle'); },
+      stop() { vault.classList.remove('rattle'); quiet(); },
     };
   },
 };

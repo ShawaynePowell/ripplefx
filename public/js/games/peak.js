@@ -4,6 +4,8 @@
 import { h, s, tween, dur, easeOutBack, sleep } from '../fx.js';
 import { contractLabel, tickPeakWins } from '../odds.js';
 import { seg } from './controls.js';
+import { sfx } from '../sound.js';
+import { useLooks } from './looks.js';
 
 const W = 320, H = 228, BASE = 200, LANE = 52, X0 = 30;
 
@@ -24,6 +26,7 @@ export default {
     ];
   },
   mount(stage, ctx) {
+    useLooks();
     const lanes = [];
     const svg = s('svg', { viewBox: `0 0 ${W} ${H}`, class: 'peak-svg', 'aria-hidden': 'true' },
       s('line', { x1: 10, x2: W - 10, y1: BASE, y2: BASE, class: 'ground' }));
@@ -73,6 +76,7 @@ export default {
       live(t) {
         if (!waiting || live.length >= 5) return;
         live.push(t.quote);
+        sfx('blip', live.length / 5);
         const hs = heights(live);
         live.forEach((q, i) => place(lanes[i], hs[i]));
       },
@@ -91,6 +95,7 @@ export default {
         for (let i = 0; i < qs.length; i++) {
           const L = lanes[i];
           L.price.textContent = Number(qs[i]).toFixed(pip);
+          sfx('blip', (BASE - hs[i]) / 145);
           await tween(dur(380), (t) => place(L, BASE + (hs[i] - BASE) * t), easeOutBack);
           await sleep(dur(60));
         }

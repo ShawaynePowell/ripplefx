@@ -1,5 +1,6 @@
 // A table screen: the game's stage, the pick, live odds from Deriv, stake, Play and Auto-play.
-import { h, sleep, dur, buzz } from './fx.js';
+import { h, sleep, dur, buzz, burst } from './fx.js';
+import { sfx, setSound, soundOn } from './sound.js';
 import { odds, groupOdds, isDigit, digitChance, fmtMoney, fmtSigned, fmtPct, fmtRatio, contractLabel, lastDigit } from './odds.js';
 import { playRound, AutoPlay } from './play.js';
 import { MARKETS, marketName } from './markets.js';
@@ -22,9 +23,21 @@ export function tableScreen(app, game) {
 
   // ---- layout ----
   const marketBtn = h('button', { class: 'chip', type: 'button', 'aria-label': 'Change market', onclick: () => chooseMarket() }, marketName(symbol));
+  const muteBtn = h('button', { class: 'mute', type: 'button', onclick: () => {
+    S.sound = !soundOn(); app.saveSettings(); setSound(S.sound); paintMute(); if (S.sound) sfx('tap');
+  } });
+  const paintMute = () => {
+    const live = soundOn();
+    muteBtn.setAttribute('aria-pressed', String(!live));
+    muteBtn.setAttribute('aria-label', live ? 'Mute table sounds' : 'Turn table sounds on');
+    muteBtn.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/>${live
+      ? '<path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>'
+      : '<path d="M16.5 9.5l5 5m0-5l-5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>'}</svg>`;
+  };
+  paintMute();
   const bar = h('header', { class: 'gbar' },
     h('a', { class: 'back', href: '#/', 'aria-label': 'Back to tables' }, h('span', { 'aria-hidden': 'true' }, '‹')),
-    h('h1', {}, game.name), marketBtn);
+    h('h1', {}, game.name), muteBtn, marketBtn);
   const stage = h('div', { class: `stage tone-${game.tone}`, 'data-game': game.id });
   const banner = h('div', { class: 'banner', role: 'status', 'aria-live': 'polite' });
   const liveDigit = h('span', { class: 'live-digit' }, '–');
@@ -138,6 +151,7 @@ export function tableScreen(app, game) {
     if (quoted?.key === JSON.stringify([pick, symbol])) spec.barrier = quoted.barrier; // buy what was priced
     const expected = lastOdds ? Math.round(lastOdds.expected * (spec.stake / lastOdds.stake) * 100) / 100 : null;
     banner.className = 'banner'; banner.textContent = '';
+    sfx('bet');
     stageApi.wait(spec);
     buzz(10);
     let watching = false;
@@ -158,6 +172,7 @@ export function tableScreen(app, game) {
       h('b', {}, r.status === 'won' ? `Won ${fmtMoney(r.profit, cur)}` : `Lost ${fmtMoney(-r.profit, cur)}`),
       h('span', {}, describe(r, spec)));
     buzz(r.status === 'won' ? [20, 40, 20] : 30);
+    if (r.status === 'won') { sfx('win', r.payout / r.stake); burst(stageWrap, r.payout / r.stake); } else sfx('lose');
     app.recordRound({
       id: r.id, game: game.id, gameName: game.name, label: game.label(pick), contract_type: r.contract_type, barrier: spec.barrier,
       symbol, stake: r.stake, payout: r.payout, profit: r.profit, status: r.status, exitDigit: r.exitDigit, exitQuote: r.exitQuote,

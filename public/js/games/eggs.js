@@ -2,6 +2,8 @@
 import { h, sleep, dur } from '../fx.js';
 import { contractLabel } from '../odds.js';
 import { seg, digitRow } from './controls.js';
+import { sfx } from '../sound.js';
+import { useLooks } from './looks.js';
 
 const EGG = 'M30 4 C44 4 54 26 54 46 C54 62 43 72 30 72 C17 72 6 62 6 46 C6 26 16 4 30 4 Z';
 const eggSvg = (d) => `<svg viewBox="0 0 60 76" aria-hidden="true">
@@ -25,6 +27,7 @@ export default {
     ];
   },
   mount(stage, ctx) {
+    useLooks();
     const eggs = [];
     const nest = h('div', { class: 'nest' });
     for (let d = 0; d < 10; d++) {
@@ -33,15 +36,19 @@ export default {
       eggs.push(egg); nest.append(egg);
     }
     stage.append(nest);
+    let knocks = 0;
+    const quiet = () => { clearInterval(knocks); knocks = 0; };
     return {
       pick(p) { eggs.forEach((e, d) => { e.classList.toggle('picked', d === p.barrier); e.classList.toggle('match', p.type === 'DIGITMATCH'); }); },
       wait() {
         nest.classList.remove('done');
         eggs.forEach((e) => e.classList.remove('cracked', 'dim', 'won', 'lost'));
         nest.classList.add('wobble');
+        quiet(); sfx('knock'); knocks = setInterval(() => sfx('knock'), 250);
       },
       async land(r) {
-        nest.classList.remove('wobble');
+        nest.classList.remove('wobble'); quiet();
+        sfx('crack');
         const egg = eggs[r.exitDigit];
         egg.classList.add('cracked', r.status);
         await sleep(dur(150));
@@ -49,7 +56,7 @@ export default {
         nest.classList.add('done');
         await sleep(dur(650));
       },
-      stop() { nest.classList.remove('wobble'); },
+      stop() { nest.classList.remove('wobble'); quiet(); },
     };
   },
 };

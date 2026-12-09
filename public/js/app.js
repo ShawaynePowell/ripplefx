@@ -1,4 +1,5 @@
 // Decima: boot, routing, header, lobby, history, settings, sign-in.
+import { setSound, sfx } from './sound.js';
 import { h, setSpeed } from './fx.js';
 import { Deriv } from './deriv.js';
 import * as Auth from './auth.js';
@@ -38,6 +39,7 @@ const app = {
 if (LOCAL) window.decima = app; // console access while developing only (its Deriv client holds the sign-in header)
 
 setSpeed(app.settings.speed === 'fast' ? 0.5 : 1);
+setSound(app.settings.sound !== false);
 app.deriv.on('balance', (b) => { app.balance = b.balance; renderHeader(); });
 
 // ---------- shell ----------
@@ -257,6 +259,9 @@ function settingsScreen() {
       h('p', {}, 'Only stake money you are fine losing. This switch turns itself off when you close the tab.'),
       ok, h('button', { class: 'ghost', type: 'button', onclick: () => app.closeSheet() }, 'Keep it off')));
   }
+  const soundSwitch = h('button', { class: `switch ${S.sound !== false ? 'on' : ''}`, type: 'button', role: 'switch', 'aria-checked': String(S.sound !== false), 'aria-label': 'Table sounds', onclick: () => {
+    S.sound = S.sound === false; app.saveSettings(); setSound(S.sound); route(); if (S.sound) sfx('tap');
+  } });
   const speed = h('div', { class: 'seg' }, ['normal', 'fast'].map((v) => h('button', {
     type: 'button', class: S.speed === v ? 'on' : '', onclick: () => { S.speed = v; app.saveSettings(); setSpeed(v === 'fast' ? 0.5 : 1); route(); },
   }, v === 'fast' ? 'Fast' : 'Normal')));
@@ -278,6 +283,7 @@ function settingsScreen() {
     app.account ? h('button', { class: 'ghost', type: 'button', onclick: signOut }, 'Sign out') : null),
     sec('Real money', h('div', { class: 'row-line' }, h('div', {}, h('b', {}, 'Allow real-money play'), h('small', {}, 'Off by default. Turns off again when you close this tab.')), realSwitch)),
     sec('Animations', speed),
+    sec('Sound', h('div', { class: 'row-line' }, h('div', {}, h('b', {}, 'Table sounds'), h('small', {}, 'Spins, flips, cracks, and a chime when Deriv settles a win.')), soundSwitch)),
     sec('Deriv app', appForm),
     app.account ? sec('History', h('button', { class: 'ghost', type: 'button', onclick: () => { Store.clearHistory(app.account.account_id); app.history = []; app.toast('History cleared for this account.'); } }, 'Clear history for this account')) : null,
     sec('Honesty', h('p', { class: 'sub' }, 'Decima has no simulated or practice-real mode and never invents a result: every animation lands on Deriv\'s settled contract.'), h('a', { class: 'ghost', href: '#/odds' }, 'How the odds work')));

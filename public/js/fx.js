@@ -50,3 +50,33 @@ export function tween(ms, fn, ease = easeOutCubic) {
 }
 
 export const buzz = (pattern) => { try { navigator.vibrate?.(pattern); } catch { /* not supported */ } };
+
+/** Win burst: gold coins and sparks fly out of the stage. Bigger multipliers throw more. Called only after a settled win. */
+export function burst(host, ratio = 2) {
+  if (reducedMotion()) return;
+  const n = Math.min(46, Math.round(14 + ratio * 4));
+  const layer = h('div', { class: 'burst', 'aria-hidden': 'true' });
+  for (let i = 0; i < n; i++) {
+    const a = Math.random() * Math.PI * 2, d = 90 + Math.random() * 130;
+    const kind = i % 3 === 0 ? 'spark' : 'coin';
+    const p = h('i', { class: kind });
+    p.style.setProperty('--x', `${Math.cos(a) * d}px`);
+    p.style.setProperty('--y', `${Math.sin(a) * d * 0.8 - 40}px`);
+    p.style.setProperty('--r', `${Math.round(Math.random() * 720 - 360)}deg`);
+    p.style.setProperty('--d', `${Math.round(Math.random() * 120)}ms`);
+    p.style.setProperty('--s', (0.6 + Math.random() * 0.7).toFixed(2));
+    layer.append(p);
+  }
+  host.append(layer);
+  setTimeout(() => layer.remove(), 1800);
+}
+
+/** Shared SVG gradients (one hidden <svg> per page), referenced from CSS as fill: url(#id). */
+export function svgDefs(key, markup) {
+  if (document.getElementById(`defs-${key}`)) return;
+  const el = document.createElementNS(svgNS, 'svg');
+  el.id = `defs-${key}`; el.setAttribute('width', '0'); el.setAttribute('height', '0'); el.setAttribute('aria-hidden', 'true');
+  el.style.position = 'absolute';
+  el.innerHTML = `<defs>${markup}</defs>`;
+  document.body.append(el);
+}

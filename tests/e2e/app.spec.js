@@ -97,14 +97,15 @@ test('Coin Toss shows the losing face honestly', async ({ page }) => {
 test('Five Reels stop on the contract ticks, the fifth decides', async ({ page }) => {
   await boot(page);
   await signIn(page);
-  await page.evaluate(() => { window.__mock.cfg.nextDigits = Array(60).fill(2); });
+  await page.evaluate(() => { window.__mock.cfg.nextDigits = Array.from({ length: 60 }, (_, i) => [0, 3, 1, 4, 2, 1, 0][i % 7]); }); // mixed digits, all under 5
   const r = await playAndCheck(page, 'reels'); // Under 5
   expect(r.won).toBe(true);
   await expect(page.locator('.reel.stopped')).toHaveCount(5);
   await expect(page.locator('.reel.decider')).toHaveClass(/hit/);
   // what sits on the payline is exactly the contract's ticks
   const shown = await page.evaluate(() => {
-    const y = document.querySelector('.payline').getBoundingClientRect().top + 32;
+    const pl = document.querySelector('.payline').getBoundingClientRect();
+    const y = pl.top + pl.height / 2;
     return [...document.querySelectorAll('.reel')].map((r) => [...r.querySelectorAll('.strip span')].find((s) => { const b = s.getBoundingClientRect(); return b.top <= y && b.bottom >= y; })?.textContent);
   });
   const ticks = await page.evaluate(() => window.__mock.contracts.at(-1).ticks.map((t) => t.quote.toFixed(2).slice(-1)));
@@ -290,4 +291,31 @@ test('real money turned on in test mode stays off for real Deriv in the same tab
   await page.goto('/#/settings');
   await expect(page.getByRole('switch', { name: 'Allow real-money play' })).toHaveAttribute('aria-checked', 'false');
   expect(await page.evaluate(() => sessionStorage.getItem('decima.realAllowed'))).toBeNull();
+});
+
+test('the table mute button turns sounds off and the choice is remembered', async ({ page }) => {
+  await boot(page);
+  await page.goto('/?mock=1#/t/coin');
+  const mute = page.locator('.gbar .mute');
+  await expect(mute).toHaveAttribute('aria-pressed', 'false');
+  await mute.click();
+  await expect(mute).toHaveAttribute('aria-pressed', 'true');
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('decima.settings')).sound)).toBe(false);
+  await page.reload();
+  await expect(page.locator('.gbar .mute')).toHaveAttribute('aria-pressed', 'true');
+  await page.goto('/?mock=1#/settings');
+  await expect(page.getByRole('switch', { name: 'Table sounds' })).toHaveAttribute('aria-checked', 'false');
+});
+
+test('a settled win throws coins; a loss does not', async ({ page }) => {
+  await boot(page);
+  await signIn(page);
+  await page.evaluate(() => { window.__mock.cfg.nextDigits = Array(40).fill(8); });
+  await playAndCheck(page, 'coin'); // Even wins on 8
+  await expect(page.locator('.burst')).toHaveCount(1);
+  await page.waitForTimeout(2000);
+  await page.evaluate(() => { window.__mock.cfg.nextDigits = Array(40).fill(3); });
+  await page.locator('.slip .play').click();
+  await page.locator('.banner.show.lost').waitFor({ timeout: 15000 });
+  await expect(page.locator('.burst')).toHaveCount(0);
 });

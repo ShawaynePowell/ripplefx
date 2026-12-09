@@ -2,6 +2,7 @@
 import { h, tween, dur, easeOutBack } from '../fx.js';
 import { contractLabel } from '../odds.js';
 import { seg } from './controls.js';
+import { sfx } from '../sound.js';
 
 export default {
   id: 'coin', name: 'Coin Toss', short: 'Digit even / odd', tone: 'plum', verb: 'Toss',
@@ -36,10 +37,12 @@ export default {
       wait() {
         spinning = true; wrap.classList.remove('won', 'lost');
         evenNum.textContent = '?'; oddNum.textContent = '?';
-        let last = performance.now(), t0 = last;
+        sfx('flip');
+        let last = performance.now(), t0 = last, turns = 0;
         const step = (now) => {
           if (!spinning) return;
           rot += 1.1 * (now - last); last = now;
+          if (Math.floor(rot / 540) !== turns) { turns = Math.floor(rot / 540); sfx('whoosh'); }
           lift = 70 + Math.sin((now - t0) / 260) * 14;
           apply(); raf = requestAnimationFrame(step);
         };
@@ -54,6 +57,7 @@ export default {
         const to = from + 720 + ((face - from) % 360 + 360) % 360;
         await tween(dur(1300), (t) => { rot = from + (to - from) * Math.min(1, t * 1.05); lift = fromLift * (1 - t); apply(); }, easeOutBack);
         rot = to % 360; lift = 0; apply();
+        sfx('coinland');
         wrap.classList.add(r.status);
       },
       stop() { spinning = false; cancelAnimationFrame(raf); lift = 0; apply(); },

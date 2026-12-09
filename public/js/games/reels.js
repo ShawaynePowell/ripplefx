@@ -3,6 +3,7 @@
 import { h, sleep, dur, tween, easeOutBack } from '../fx.js';
 import { clampBarrier, winDigits, contractLabel } from '../odds.js';
 import { seg, digitRow } from './controls.js';
+import { sfx } from '../sound.js';
 
 const CELL = 64; // px per symbol on a reel strip
 
@@ -31,13 +32,15 @@ export default {
     const line = h('div', { class: 'payline' });
     const wrap = h('div', { class: 'reels-wrap' }, box, line);
     stage.append(wrap);
-    const setPos = (r) => { r.strip.style.transform = `translateY(${-(r.pos % (CELL * 10)) - CELL * 10}px)`; };
+    const setPos = (r) => { r.strip.style.transform = `translateY(${CELL - (r.pos % (CELL * 10)) - CELL * 10}px)`; }; // digit (pos/CELL) sits in the middle (payline) row
     reels.forEach((r) => { r.pos = CELL * 10; setPos(r); });
-    let raf = 0;
+    let raf = 0, hum = 0;
+    const quiet = () => { clearInterval(hum); hum = 0; };
     return {
       pick(p) { wrap.dataset.wins = winDigits(p.type, p.barrier).join(''); },
       wait() {
-        wrap.classList.remove('won', 'lost');
+        wrap.classList.remove('won', 'lost'); wrap.classList.add('spinning');
+        quiet(); sfx('reelspin'); hum = setInterval(() => sfx('reelspin'), 420);
         reels.forEach((r) => { r.spinning = true; r.reel.classList.remove('stopped', 'hit', 'miss'); });
         let last = performance.now();
         const step = (now) => {
@@ -66,13 +69,15 @@ export default {
           reel.strip.style.opacity = '';
           await tween(dur(i === 4 ? 900 : 420), (t) => { reel.pos = from + (to - from) * t; setPos(reel); }, easeOutBack);
           reel.pos = to; setPos(reel);
+          sfx('clunk', i);
+          if (i === 4) quiet();
           reel.reel.classList.add('stopped', wins.has(d) ? 'hit' : 'miss');
           if (i < 4) await sleep(dur(90));
         }
-        cancelAnimationFrame(raf);
+        cancelAnimationFrame(raf); quiet(); wrap.classList.remove('spinning');
         wrap.classList.add(r.status);
       },
-      stop() { cancelAnimationFrame(raf); reels.forEach((r) => { r.spinning = false; }); },
+      stop() { cancelAnimationFrame(raf); quiet(); wrap.classList.remove('spinning'); reels.forEach((r) => { r.spinning = false; }); },
     };
   },
 };

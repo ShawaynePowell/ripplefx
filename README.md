@@ -1,7 +1,7 @@
 # Decima
 
 Casino-style tables over real Deriv digit and tick contracts, played with your own Deriv account.
-Every animation lands on the result of Deriv's settled contract, and every table shows its win chance, payout, break-even and Deriv's average cut.
+Every animation lands on the result of Deriv's settled contract, and every table shows its win chance, payout, break-even and Deriv's average cut. Every table has its own synthesised sounds (no audio files), with a mute button on each table and a switch in Settings.
 
 | Table | Deriv contract |
 |---|---|
