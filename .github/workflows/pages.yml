@@ -36,6 +36,8 @@ jobs:
           mkdir -p site/sandbox
           cp -R live/public/. site/
           cp -R sbx/public/. site/sandbox/
+          # Deriv's one registered return page (…/auth/) serves both sites. Live's copy wins once it has one.
+          [ -d site/auth ] || cp -R sbx/public/auth site/auth
           touch site/.nojekyll
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3

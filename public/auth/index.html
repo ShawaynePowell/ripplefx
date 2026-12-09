@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Signing in… RippleFX</title>
+<style>
+  body { margin: 0; min-height: 100dvh; display: grid; place-items: center; background: #061417; color: #E9F5F1; font: 500 16px system-ui, sans-serif; }
+  p { opacity: .8; }
+  a { color: #4FF0C8; }
+</style>
+</head>
+<body>
+<p id="msg">Signing you in…</p>
+<script>
+  // Deriv's one registered return address for RippleFX. Live and sandbox both sign in through here:
+  // find the sign-in this tab started (matched by its one-time `state`) and hand Deriv's reply back to
+  // that site, which swaps the code for a token. Nothing is stored or exchanged on this page.
+  (() => {
+    const q = new URLSearchParams(location.search);
+    const state = q.get('state');
+    let home = null;
+    for (const k of Object.keys(sessionStorage)) {
+      if (!/^(sandbox\.)?decima\.pkce$/.test(k)) continue; // live's or the sandbox's sign-in
+      try {
+        const r = JSON.parse(sessionStorage.getItem(k));
+        if (r && state && r.state === state && r.home) { home = r.home; break; }
+      } catch { /* not ours */ }
+    }
+    let to;
+    try { to = new URL(home || '../', location.href); } catch { to = new URL('../', location.href); }
+    if (to.origin !== location.origin) to = new URL('../', location.href); // never forward off this site
+    for (const k of ['code', 'state', 'error', 'error_description']) if (q.has(k)) to.searchParams.set(k, q.get(k));
+    if (!q.has('code') && !q.has('error')) { document.getElementById('msg').innerHTML = 'Nothing to sign in here. <a href="../">Go to the lounge</a>'; return; }
+    location.replace(to.toString());
+  })();
+</script>
+</body>
+</html>

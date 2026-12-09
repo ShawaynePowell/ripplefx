@@ -17,14 +17,17 @@ export async function pkcePair() {
   return { verifier, challenge };
 }
 
-// Deriv must send people back to exactly the registered address. On localhost the test-server flag rides along.
-export const redirectUri = () => location.origin + location.pathname + (new URLSearchParams(location.search).get('mock') === '1' ? '?mock=1' : '');
+// Deriv sends people back to exactly one registered address: the shared return page auth/ at the top of
+// the site (…/ripplefx/auth/). Live (…/ripplefx/) and sandbox (…/ripplefx/sandbox/) both use it.
+const siteBase = () => location.pathname.replace(/sandbox\/.*$/, '').replace(/[^/]*$/, '');
+export const redirectUri = () => `${location.origin}${siteBase()}auth/`;
 
 /** Send the browser to Deriv's sign-in page. */
 export async function startOAuth({ clientId, authorizeUrl = `${AUTH_BASE}/auth`, signup = false }) {
   const { verifier, challenge } = await pkcePair();
   const state = random(16);
-  sessionStorage.setItem(PKCE_KEY, JSON.stringify({ verifier, state, clientId, redirect: redirectUri() }));
+  // `home` is where the return page sends you back to (this site, with ?mock=1 kept on localhost).
+  sessionStorage.setItem(PKCE_KEY, JSON.stringify({ verifier, state, clientId, redirect: redirectUri(), home: location.origin + location.pathname + location.search }));
   const q = new URLSearchParams({
     response_type: 'code', client_id: clientId, redirect_uri: redirectUri(), scope: 'trade',
     state, code_challenge: challenge, code_challenge_method: 'S256',

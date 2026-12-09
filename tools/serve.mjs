@@ -16,7 +16,8 @@ const types = {
 createServer(async (req, res) => {
   const path = decodeURIComponent(new URL(req.url, 'http://x').pathname);
   // /design/ → design mockups, /mock/ → local Deriv stand-in (dev and tests only), everything else → public/
-  const mount = [['/design/', 'design'], ['/mock/', 'tests/mock']].find(([p]) => path.startsWith(p));
+  // /sandbox/ mirrors the GitHub Pages sandbox site so its separate storage and sign-in can be tested
+  const mount = [['/design/', 'design'], ['/mock/', 'tests/mock'], ['/sandbox/', 'public']].find(([p]) => path.startsWith(p));
   const base = mount ? join(root, mount[1]) : join(root, 'public');
   const rel = mount ? path.slice(mount[0].length - 1) : path;
   let file = normalize(join(base, rel));

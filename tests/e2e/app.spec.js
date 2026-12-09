@@ -65,6 +65,25 @@ test('OAuth PKCE sign-in opens the demo account; no token in localStorage', asyn
   expect(legacy).toBe(false);
 });
 
+test('the sandbox signs in through the shared return page and keeps its own sign-in', async ({ page }) => {
+  await page.addInitScript(() => { window.__mockConfig = { tickMs: 120 }; });
+  await page.goto('/sandbox/?mock=1');
+  await expect(page.locator('.sandbox-badge')).toBeVisible();
+  await page.getByRole('button', { name: 'Sign in' }).first().click();
+  await page.getByRole('button', { name: 'Sign in with Deriv' }).click();
+  await expect(page).toHaveURL(/\/mock\/authorize\.html\?/);
+  // Deriv gets the one registered address, not the sandbox's own
+  expect(new URL(page.url()).searchParams.get('redirect_uri')).toBe(new URL('/auth/', page.url()).href);
+  await page.getByRole('button', { name: 'Allow' }).click();
+  // …and the return page hands the reply back to the sandbox, which finishes the sign-in
+  await expect(page.locator('.bal .acct')).toHaveText('Demo');
+  expect(new URL(page.url()).pathname).toBe('/sandbox/');
+  expect(page.url()).not.toContain('code=');
+  const keys = await page.evaluate(() => Object.keys(sessionStorage));
+  expect(keys).toContain('sandbox.decima.test.auth');
+  expect(keys).not.toContain('decima.test.auth');
+});
+
 test('Riptide (Over/Under wheel) lands on the exit digit', async ({ page }) => {
   await boot(page);
   await signIn(page);
