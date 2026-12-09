@@ -270,17 +270,22 @@ export function tableScreen(app, game) {
       const stopping = auto?.stopped && st.running;
       autoBar.replaceChildren(...[ // replaceChildren would print a null as the word "null"
         h('div', { class: 'row' },
-          cfg.day ? h('span', {}, '24-hour run, ', h('b', { class: 'left' }, timeLeft(cfg.until)), ' left') : h('span', {}, 'Round ', h('b', {}, String(st.round)), ` of ${cfg.rounds}`),
+          cfg.day ? h('span', {}, cfg.random ? 'Random 24h run, ' : '24-hour run, ', h('b', { class: 'left' }, timeLeft(cfg.until)), ' left') : h('span', {}, 'Round ', h('b', {}, String(st.round)), ` of ${cfg.rounds}`),
           h('span', {}, 'Net ', h('b', { class: st.net < 0 ? 'neg' : st.net > 0 ? 'pos' : '' }, fmtSigned(st.net, cur)))),
         h('div', { class: 'bar' }, h('i', { style: { width: `${timeBar * 100}%` } })),
+        cfg.random && st.running ? h('div', { class: 'row' }, h('span', {}, 'This spin: ', h('b', { class: 'spin-pick' }, game.label(pick)))) : null,
         h('div', { class: 'row' }, h('span', {}, cfg.day ? `${st.round} rounds, ${st.won} won, ${st.lost} lost` : `${st.won} won, ${st.lost} lost`),
           h('span', {}, st.retrying ? 'Connection dropped, trying again…' : stopping ? 'Stopping after this round…' : st.reason || `Staked ${fmtMoney(st.staked, cur)}`)),
         st.running && !cfg.day ? h('button', { class: 'stopnow', type: 'button', onclick: () => { auto?.stop(); paint(); } }, 'Stop after this round') : null,
       ].filter(Boolean));
       if (cfg.day) dayLeft.textContent = stopping ? 'stopping' : timeLeft(cfg.until, true);
     };
+    const ownPick = pick;
     auto = new AutoPlay(cfg, {
-      runOne: async () => { const r = await round(); await sleep(dur(700)); return r; },
+      runOne: async () => {
+        if (cfg.random) setPick(game.randomPick()); // a fresh random pick for this spin
+        const r = await round(); await sleep(dur(700)); return r;
+      },
       balance: () => app.balance,
       onProgress: paint,
     });
@@ -291,6 +296,7 @@ export function tableScreen(app, game) {
     refreshGate();
     const end = await auto.run();
     clearInterval(clock); lock?.release();
+    if (cfg.random) setPick(ownPick); // back to the pick you had before the run
     auto = null; busy = false;
     root.classList.remove('auto-on'); playBtn.classList.remove('busy');
     autoBtn.textContent = 'Auto'; autoBtn.classList.remove('stop');
@@ -314,29 +320,55 @@ export function tableScreen(app, game) {
     // rough round length: spin animation + Deriv settling (~2s) + the pause between rounds
     const secs = dur(4000) / 1000 + 2 + dur(700) / 1000;
     const rounds = Math.round(DAY / 1000 / secs);
-    const est = h('b', {});
+    let mode = game.randomPick ? 'random' : 'mine';
+    let mixPerDollar = null; // Deriv's average cut per $1 across every random pick, priced by Deriv
+    const est = h('b', {}), cutTxt = h('span', {}), what = h('p', { class: 'sub' });
     const f = (name, label, value, placeholder = '') => h('label', { class: 'field' }, h('small', {}, label), h('input', { name, type: 'number', inputmode: 'decimal', min: '0', step: '0.01', value, placeholder }));
+    const modeSeg = game.randomPick ? h('div', { class: 'seg', role: 'radiogroup', 'aria-label': 'Pick for each spin' }, [['random', 'Random each spin'], ['mine', `Keep ${game.label(pick)}`]].map(([v, label]) => h('button', {
+      type: 'button', role: 'radio', 'aria-checked': String(mode === v), class: mode === v ? 'on' : '',
+      onclick: (e) => { mode = v; [...e.currentTarget.parentNode.children].forEach((x) => { const on = x === e.currentTarget; x.classList.toggle('on', on); x.setAttribute('aria-checked', String(on)); }); upd(); },
+    }, label))) : null;
+    const costP = h('p', { class: 'cost' }, `About ${rounds.toLocaleString('en-US')} rounds in 24 hours. `, cutTxt, ', so on average a run like this ends down about ', est, '. Luck moves it either way; nothing here makes it a winning bet.');
     const form = h('form', { class: 'auto-form' },
-      h('p', { class: 'sub' }, `${game.label(pick)} on ${marketName(symbol)}, round after round, until 24 hours have passed or you press Stop.`),
+      what, modeSeg,
       h('div', { class: 'fields' }, f('stake', `Stake per round (${cur})`, stake.toFixed(2)), f('stopLoss', `Stop if down by (${cur}, optional)`, '', 'no limit')),
-      o ? h('p', { class: 'cost' }, `About ${rounds.toLocaleString('en-US')} rounds in 24 hours. Deriv keeps ${fmtMoney(o.cutPer100 / 100, cur)} of every ${fmtMoney(1, cur)} staked here, so on average a run like this ends down about `, est, '. Luck moves it either way; nothing here makes it a winning bet.') : null,
+      costP,
       app.account?.account_type === 'real' ? h('p', { class: 'warn' }, 'This is your real-money account. Every round is a real trade.') : null,
       h('p', { class: 'sub' }, 'Keep this table open: the run stops if you leave the table or close the tab, and pauses while the phone is locked. Decima keeps the screen awake while it runs where the browser allows. The balance stop and connection retries stay on.'),
       h('button', { class: 'play', type: 'submit' }, 'Start 24-hour run'));
-    const upd = () => {
+    function upd() {
       const v = Number(new FormData(form).get('stake') || 0);
-      if (o) est.textContent = fmtMoney(Math.abs(o.expected / o.stake * v * rounds), cur);
-    };
+      if (mode === 'random') {
+        what.textContent = `Every spin picks Over or Under and a barrier at random (Over 0–8 or Under 1–9, all 18 equally likely) on ${marketName(symbol)}, round after round, until 24 hours have passed or you press Stop. The win chance swings from 10% to 90% from spin to spin, and the payout with it.`;
+        costP.hidden = mixPerDollar === null && !o;
+        if (mixPerDollar !== null) {
+          cutTxt.textContent = `Across all 18 picks Deriv keeps on average ${fmtMoney(mixPerDollar, cur)} of every ${fmtMoney(1, cur)} staked`;
+          est.textContent = fmtMoney(mixPerDollar * v * rounds, cur);
+        } else { cutTxt.textContent = 'Pricing all 18 picks with Deriv…'; est.textContent = '…'; }
+      } else {
+        what.textContent = `${game.label(pick)} on ${marketName(symbol)}, round after round, until 24 hours have passed or you press Stop.`;
+        costP.hidden = !o;
+        if (o) { cutTxt.textContent = `Deriv keeps ${fmtMoney(o.cutPer100 / 100, cur)} of every ${fmtMoney(1, cur)} staked here`; est.textContent = fmtMoney(Math.abs(o.expected / o.stake * v * rounds), cur); }
+      }
+    }
     upd();
     form.addEventListener('input', upd);
+    if (game.randomPick) priceMix().then((x) => { mixPerDollar = x; upd(); }).catch(() => { cutTxt.textContent = 'Deriv could not price every pick just now'; est.textContent = 'an unknown amount'; });
     form.addEventListener('submit', (e) => {
       e.preventDefault();
       const v = Object.fromEntries(new FormData(form));
       app.closeSheet();
       const from = Date.now();
-      startAuto({ day: true, from, until: from + DAY, rounds: Infinity, stake: Number(v.stake), stopLoss: Number(v.stopLoss) || 0, takeProfit: 0, retries: 20, retryMs: 5000 });
+      startAuto({ day: true, random: mode === 'random', from, until: from + DAY, rounds: Infinity, stake: Number(v.stake), stopLoss: Number(v.stopLoss) || 0, takeProfit: 0, retries: 20, retryMs: 5000 });
     });
     app.openSheet('Run for 24 hours', form);
+  }
+  // Deriv's average cut per $1 staked when every pick is equally likely: price each one at $1 and average.
+  async function priceMix() {
+    const picks = game.allPicks();
+    const qs = await Promise.all(picks.map((p) => app.deriv.quote({ ...game.spec(p, ctx), symbol, stake: 1, currency: app.currency() })));
+    const exp = qs.map((q, i) => odds({ stake: 1, payout: q.payout, chance: digitChance(picks[i].type, picks[i].barrier) }).expected);
+    return Math.round(-exp.reduce((a, x) => a + x, 0) / exp.length * 10000) / 10000;
   }
   // Ask the browser to keep the screen on during a 24-hour run (not every browser supports it).
   function keepAwake() {

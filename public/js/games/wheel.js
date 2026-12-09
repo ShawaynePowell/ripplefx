@@ -18,6 +18,13 @@ export default {
   initial: () => ({ type: 'DIGITOVER', barrier: 5 }),
   spec: (p) => ({ contract_type: p.type, barrier: p.barrier, duration: 1 }),
   label: (p) => contractLabel(p.type, p.barrier),
+  // For the 24-hour run's random mode: all 18 picks (Over 0–8, Under 1–9), each equally likely.
+  allPicks: () => [...[0, 1, 2, 3, 4, 5, 6, 7, 8].map((b) => ({ type: 'DIGITOVER', barrier: b })), ...[1, 2, 3, 4, 5, 6, 7, 8, 9].map((b) => ({ type: 'DIGITUNDER', barrier: b }))],
+  randomPick() {
+    const all = this.allPicks(), u = new Uint32Array(1);
+    crypto.getRandomValues(u);
+    return all[u[0] % all.length];
+  },
   controls(p, set) {
     return [
       seg([{ value: 'DIGITOVER', label: 'Over' }, { value: 'DIGITUNDER', label: 'Under' }], p.type, (type) => set({ type, barrier: clampBarrier(type, p.barrier) }), 'Over or under'),

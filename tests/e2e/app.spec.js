@@ -360,6 +360,8 @@ test('the 24h button starts a non-stop wheel run and the same button stops it', 
   await expect(sheet).toContainText('Run for 24 hours');
   await expect(sheet).toContainText(/About [\d,]+ rounds in 24 hours/);
   await expect(sheet.locator('input[name="stopLoss"]')).toHaveValue(''); // no limit unless you set one
+  await sheet.getByRole('radio', { name: 'Keep Over 5' }).click(); // this test keeps one pick; random mode has its own test
+  await expect(sheet).toContainText('Over 5 on Vol 100 (1s), round after round');
   await sheet.getByRole('button', { name: 'Start 24-hour run' }).click();
   await expect(day).toHaveAttribute('aria-label', 'Stop the 24-hour run');
   await expect(page.locator('.autobar')).toContainText(/24-hour run, 23h 59m left/);
@@ -392,4 +394,31 @@ test('a 24-hour run keeps trading while the tab is hidden', async ({ page }) => 
   const before = await page.evaluate(() => window.__mock.contracts.length);
   await expect.poll(() => page.evaluate(() => window.__mock.contracts.length), { timeout: 15000 }).toBeGreaterThanOrEqual(before + 3);
   await page.locator('.actions .day').click();
+});
+
+test('a random 24h run picks Over/Under and a barrier for every spin, and buys exactly that', async ({ page }) => {
+  await boot(page);
+  await signIn(page);
+  await page.goto('/?mock=1#/t/wheel');
+  await expect(page.locator('.odds b[data-k="payout"]')).toBeVisible();
+  await page.locator('.actions .day').click();
+  const sheet = page.locator('.sheet');
+  await expect(sheet.getByRole('radio', { name: 'Random each spin' })).toHaveAttribute('aria-checked', 'true');
+  await expect(sheet).toContainText(/Across all 18 picks Deriv keeps on average \$0\.\d\d of every \$1\.00 staked/);
+  await sheet.getByRole('button', { name: 'Start 24-hour run' }).click();
+  await expect(page.locator('.autobar')).toContainText('Random 24h run');
+  await expect.poll(() => page.evaluate(() => window.__mock.contracts.length), { timeout: 40000 }).toBeGreaterThanOrEqual(6);
+  await page.locator('.actions .day').click();
+  await expect(page.locator('.toast').last()).toContainText('Stopped by you.', { timeout: 15000 });
+  const bought = await page.evaluate(() => window.__mock.contracts.map((c) => [c.p.contract_type, Number(c.p.barrier)]));
+  for (const [type, b] of bought) {
+    expect(['DIGITOVER', 'DIGITUNDER']).toContain(type);
+    expect(type === 'DIGITOVER' ? b >= 0 && b <= 8 : b >= 1 && b <= 9).toBe(true);
+  }
+  expect(new Set(bought.map((x) => x.join())).size).toBeGreaterThan(1); // the pick changes between spins
+  // history records the pick each round was actually bought with
+  const hist = await page.evaluate(() => JSON.parse(localStorage.getItem('decima.history.DOT90001234')).slice(0, 6).reverse().map((r) => [r.contract_type, Number(r.barrier)]));
+  expect(hist).toEqual(bought.slice(-hist.length));
+  // your own pick comes back after the run
+  await expect(page.getByRole('radio', { name: 'Over' })).toHaveAttribute('aria-checked', 'true');
 });
