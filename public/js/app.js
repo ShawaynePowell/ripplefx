@@ -1,4 +1,4 @@
-// Decima: boot, routing, header, lobby, history, settings, sign-in.
+// RippleFX: boot, routing, header, lobby, history, settings, sign-in.
 import { setSound, sfx } from './sound.js';
 import { h, setSpeed } from './fx.js';
 import { Deriv } from './deriv.js';
@@ -7,6 +7,7 @@ import * as Store from './store.js';
 import { fmtMoney, fmtSigned, fmtPct, lastDigit, summarise } from './odds.js';
 import { tableScreen } from './table.js';
 import { marketName } from './markets.js';
+import { lounge } from './lounge.js';
 import wheel from './games/wheel.js';
 import eggs from './games/eggs.js';
 import coin from './games/coin.js';
@@ -50,7 +51,8 @@ const sheetHost = h('div', { class: 'sheet-host', hidden: true });
 const toastHost = h('div', { class: 'toasts', 'aria-live': 'polite' });
 document.getElementById('app').append(header, view, nav, sheetHost, toastHost);
 
-const token = () => h('span', { class: 'token', 'aria-hidden': 'true' }, '10');
+// Brand mark: a drop and two ripples.
+const token = () => h('span', { class: 'token', 'aria-hidden': 'true', html: '<svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="14" class="r2"/><circle cx="16" cy="16" r="9" class="r1"/><circle cx="16" cy="16" r="4.5" class="dr"/></svg>' });
 
 function renderHeader() {
   const right = app.account
@@ -59,7 +61,7 @@ function renderHeader() {
       h('span', { class: `acct ${app.account.account_type}` }, app.account.account_type === 'real' ? 'Real' : 'Demo'))
     : h('button', { class: 'signin', type: 'button', onclick: openSignIn }, 'Sign in');
   header.replaceChildren(
-    h('a', { class: 'mark', href: '#/', 'aria-label': 'Decima tables' }, token(), 'decima'),
+    h('a', { class: 'mark', href: '#/', 'aria-label': 'RippleFX lounge' }, token(), h('span', { class: 'word' }, 'Ripple', h('b', {}, 'FX'))),
     MOCK ? h('span', { class: 'mock-badge', title: 'Using the local test server, not Deriv' }, 'Test') : '',
     right);
 }
@@ -67,7 +69,7 @@ function renderHeader() {
 function renderNav(route) {
   const item = (href, label, icon, on) => h('a', { href, class: on ? 'on' : '', 'aria-current': on ? 'page' : null }, h('span', { class: `ico ${icon}`, 'aria-hidden': 'true' }), label);
   nav.replaceChildren(
-    item('#/', 'Tables', 'i-tables', route === 'lobby'),
+    item('#/', 'Lounge', 'i-tables', route === 'lobby'),
     item('#/history', 'History', 'i-history', route === 'history'),
     item('#/settings', 'Settings', 'i-settings', route === 'settings'));
 }
@@ -119,7 +121,7 @@ function openSignIn() {
     await connect();
   });
   app.openSheet('Sign in', h('div', { class: 'signin-sheet' },
-    h('p', { class: 'sub' }, 'Decima plays with your own Deriv account. Your demo account opens first; real money stays off until you turn it on.'),
+    h('p', { class: 'sub' }, 'RippleFX trades with your own Deriv account. Your demo account opens first; real money stays off until you turn it on.'),
     oauthBtn, signup, need, h('hr'), pat));
 }
 app.openSignIn = openSignIn;
@@ -181,48 +183,8 @@ function signOut() {
   app.changed(); route();
 }
 
-// ---------- lobby ----------
-const ART = {
-  wheel: `<svg viewBox="-100 -100 200 200">${Array.from({ length: 10 }, (_, i) => { const a0 = (i * 36 - 108) * Math.PI / 180, a1 = (i * 36 - 72) * Math.PI / 180, am = (i * 36 - 90) * Math.PI / 180; return `<path d="M0 0 L${96 * Math.cos(a0)} ${96 * Math.sin(a0)} A96 96 0 0 1 ${96 * Math.cos(a1)} ${96 * Math.sin(a1)} Z" class="${i % 2 ? 'p' : 'q'}"/><text x="${70 * Math.cos(am)}" y="${70 * Math.sin(am) + 6}" transform="rotate(${i * 36} ${70 * Math.cos(am)} ${70 * Math.sin(am)})">${i}</text>`; }).join('')}</svg>`,
-  eggs: '<svg viewBox="0 0 110 110"><ellipse cx="44" cy="62" rx="26" ry="34" class="e1"/><ellipse cx="78" cy="48" rx="22" ry="29" class="e2"/><path d="M57 44 l6 6 l5 -7 l6 6 l5 -6 l6 6 l5 -5" class="crack"/></svg>',
-  coin: '<svg viewBox="0 0 86 86"><ellipse cx="45" cy="43" rx="30" ry="38" class="c1"/><ellipse cx="39" cy="43" rx="30" ry="38" class="c2"/><text x="39" y="55">2</text></svg>',
-  reels: '<div class="mini-reels"><span>4</span><span>9</span><span>1</span><span>6</span><span class="last">8</span></div>',
-  peak: '<svg viewBox="0 0 150 100"><rect x="8" y="58" width="20" height="36" rx="5" class="c"/><rect x="36" y="30" width="20" height="64" rx="5" class="c top"/><rect x="64" y="66" width="20" height="28" rx="5" class="c"/><rect x="92" y="46" width="20" height="48" rx="5" class="c"/><rect x="120" y="70" width="20" height="24" rx="5" class="c"/><path d="M36 22 L36 12 L41 17 L46 8 L51 17 L56 12 L56 22 Z" class="crown"/></svg>',
-  chests: '<svg viewBox="0 0 120 100"><circle cx="70" cy="40" r="26" class="shine"/><path d="M40 46 C40 30 52 26 70 26 C88 26 100 30 100 46 Z" class="lid" transform="rotate(-24 40 46) translate(-4 -10)"/><rect x="40" y="46" width="60" height="38" rx="5" class="box"/><circle cx="70" cy="44" r="12" class="coin"/><rect x="66" y="46" width="8" height="38" class="strap"/></svg>',
-};
-
-let lobbyOff = null;
-function lobby() {
-  const sym = '1HZ100V';
-  const price = h('div', { class: 'price' }, h('span', { class: 'head' }, '—'), h('span', { class: 'last' }, ''));
-  const strip = h('div', { class: 'strip', 'aria-label': 'Last ten digits' });
-  const live = h('section', { class: 'live', 'aria-label': 'Live last digit' },
-    h('div', { class: 'mkt' }, h('span', {}, marketName(sym).replace('Vol', 'Volatility')), h('span', { class: 'live-dot' }, 'live')),
-    price, strip,
-    h('p', { class: 'note' }, 'Every table settles on the last digit of a real Deriv price like this one. Green tiles were even.'));
-  const paint = () => {
-    const buf = app.deriv.ticks[sym] || [], pip = app.deriv.pip(sym);
-    const t = buf[buf.length - 1];
-    if (!t) return;
-    const s = Number(t.quote).toFixed(pip);
-    price.firstChild.textContent = Number(s.slice(0, -1)).toLocaleString('en-US', { minimumFractionDigits: pip - 1, maximumFractionDigits: pip - 1 }) + (pip === 1 ? '.' : '');
-    const lastEl = price.lastChild;
-    lastEl.textContent = s.slice(-1);
-    lastEl.classList.remove('pop'); void lastEl.offsetWidth; lastEl.classList.add('pop');
-    strip.replaceChildren(...buf.slice(-10).map((x, i, a) => { const d = lastDigit(x.quote, pip); return h('span', { class: `${d % 2 ? '' : 'e'} ${i === a.length - 1 ? 'now' : ''}` }, String(d)); }));
-  };
-  lobbyOff?.();
-  app.deriv.watchTicks(sym, paint).then((off) => { lobbyOff = off; paint(); }).catch(() => { price.firstChild.textContent = 'No live prices right now'; });
-
-  const tiles = h('div', { class: 'games' }, GAMES.map((g, i) => h('a', {
-    class: `game g-${g.id} tone-${g.tone} ${i === 0 || i === 3 ? 'wide' : ''}`, href: `#/t/${g.id}`, 'data-game': g.id,
-  }, h('div', { class: 'art', html: ART[g.id] }), h('h3', {}, g.name), h('p', { class: 'k' }, g.short))));
-
-  return h('main', { class: 'screen lobby' }, live,
-    h('div', { class: 'sec' }, h('h2', {}, 'Tables'), h('a', { href: '#/odds' }, 'How the odds work')),
-    tiles,
-    h('p', { class: 'fine' }, 'Each table is an animation over one real Deriv contract. No table has an edge: on average Deriv keeps a small share of every stake.'));
-}
+// ---------- lounge (home) ----------
+const lobby = () => lounge(app, GAMES);
 
 // ---------- history ----------
 function historyScreen() {
@@ -242,7 +204,7 @@ function historyScreen() {
     h('div', { class: 'money' }, h('b', {}, fmtSigned(r.profit, cur)), h('small', {}, `stake ${fmtMoney(r.stake, cur)}`)))))
     : h('div', { class: 'empty' }, h('p', {}, 'No rounds on this account yet. Pick a table to play.'), h('a', { class: 'play', href: '#/' }, 'See the tables'));
   return h('main', { class: 'screen history' }, h('h1', {}, 'History'),
-    h('p', { class: 'sub' }, `${app.account.account_type === 'real' ? 'Real' : 'Demo'} account ${app.account.account_id}. Rounds played in Decima on this device.`),
+    h('p', { class: 'sub' }, `${app.account.account_type === 'real' ? 'Real' : 'Demo'} account ${app.account.account_id}. Rounds played in RippleFX on this device.`),
     stats, exp, rows);
 }
 
@@ -255,7 +217,7 @@ function settingsScreen() {
     if (app.realAllowed()) { Store.setRealAllowed(false); app.changed(); route(); app.toast('Real-money play is off.'); return; }
     const ok = h('button', { class: 'danger', type: 'button', onclick: () => { Store.setRealAllowed(true); app.closeSheet(); app.changed(); route(); app.toast('Real-money play is on for this tab.'); } }, 'Turn on real money');
     app.openSheet('Play with real money?', h('div', {},
-      h('p', {}, 'Every Decima table loses a little on average: Deriv keeps from about $1.36 of every $100 on the cheapest digit bets to around $6 on Peak Race; each table shows its own figure. Wins are luck, not skill, and no bot changes that.'),
+      h('p', {}, 'Every RippleFX bot loses a little on average: Deriv keeps from about $1.36 of every $100 on the cheapest digit bets to around $6 on Crest; each table shows its own figure. Wins are luck, not skill, and no bot changes that.'),
       h('p', {}, 'Only stake money you are fine losing. This switch turns itself off when you close the tab.'),
       ok, h('button', { class: 'ghost', type: 'button', onclick: () => app.closeSheet() }, 'Keep it off')));
   }
@@ -286,18 +248,18 @@ function settingsScreen() {
     sec('Sound', h('div', { class: 'row-line' }, h('div', {}, h('b', {}, 'Table sounds'), h('small', {}, 'Spins, flips, cracks, and a chime when Deriv settles a win.')), soundSwitch)),
     sec('Deriv app', appForm),
     app.account ? sec('History', h('button', { class: 'ghost', type: 'button', onclick: () => { Store.clearHistory(app.account.account_id); app.history = []; app.toast('History cleared for this account.'); } }, 'Clear history for this account')) : null,
-    sec('Honesty', h('p', { class: 'sub' }, 'Decima has no simulated or practice-real mode and never invents a result: every animation lands on Deriv\'s settled contract.'), h('a', { class: 'ghost', href: '#/odds' }, 'How the odds work')));
+    sec('Honesty', h('p', { class: 'sub' }, 'RippleFX has no simulated or practice-real mode and never invents a result: every animation lands on Deriv\'s settled contract.'), h('a', { class: 'ghost', href: '#/odds' }, 'How the odds work')));
 }
 
 // ---------- odds explainer ----------
 function oddsScreen() {
   const rows = [
-    ['Over/Under Wheel', 'Digit Over / Under', 'Count the winning digits: Over 5 wins on 6, 7, 8, 9, so 40%.'],
-    ['Golden Eggs', 'Digit Matches / Differs', 'Matches wins on 1 digit (10%), Differs on 9 (90%).'],
-    ['Coin Toss', 'Digit Even / Odd', '5 digits each: 50%.'],
-    ['Five Reels', 'Digit Over / Under, 5 ticks', 'Only the exit tick counts, so the same as the wheel.'],
-    ['Peak Race', 'High / Low Ticks, 5 ticks', 'Roughly 1 in 5, a bit more for the first and last tick. We price all five picks and show the fair split.'],
-    ['Treasure Chests', 'Digit Matches / Differs', 'Matches wins on 1 digit (10%), Differs on 9 (90%).'],
+    ['Riptide (wheel)', 'Digit Over / Under', 'Count the winning digits: Over 5 wins on 6, 7, 8, 9, so 40%.'],
+    ['Aurelia (eggs)', 'Digit Matches / Differs', 'Matches wins on 1 digit (10%), Differs on 9 (90%).'],
+    ['Parity (coin)', 'Digit Even / Odd', '5 digits each: 50%.'],
+    ['Cascade (reels)', 'Digit Over / Under, 5 ticks', 'Only the exit tick counts, so the same as Riptide.'],
+    ['Crest (race)', 'High / Low Ticks, 5 ticks', 'Roughly 1 in 5, a bit more for the first and last tick. We price all five picks and show the fair split.'],
+    ['Bounty (chests)', 'Digit Matches / Differs', 'Matches wins on 1 digit (10%), Differs on 9 (90%).'],
   ];
   return h('main', { class: 'screen odds-page' },
     h('a', { class: 'back', href: '#/', 'aria-label': 'Back to tables' }, '‹'),
@@ -325,7 +287,6 @@ function route() {
   else if (hash.startsWith('#/settings')) { screen = settingsScreen(); name = 'settings'; }
   else if (hash.startsWith('#/odds')) { screen = oddsScreen(); name = 'odds'; }
   else { screen = lobby(); name = 'lobby'; }
-  if (name !== 'lobby') { lobbyOff?.(); lobbyOff = null; }
   current = screen;
   document.body.dataset.route = name;
   view.replaceChildren(screen);

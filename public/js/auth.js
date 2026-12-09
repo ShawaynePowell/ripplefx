@@ -34,7 +34,7 @@ export async function startOAuth({ clientId, authorizeUrl = `${AUTH_BASE}/auth`,
 
 /**
  * If the page was opened by Deriv's redirect (?code=…&state=…), swap the code for a token.
- * Deriv's guide prefers doing this from a server; Decima has none, so it tries the browser first
+ * Deriv's guide prefers doing this from a server; RippleFX has none, so it tries the browser first
  * and, if Deriv refuses that, uses the token relay set in Settings.
  */
 export async function finishOAuth({ tokenUrl = `${AUTH_BASE}/token`, relayUrl = '' } = {}) {

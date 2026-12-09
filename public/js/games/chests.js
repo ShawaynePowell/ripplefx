@@ -12,7 +12,7 @@ const chestSvg = (d) => `<svg viewBox="0 0 64 60" aria-hidden="true">
   <rect x="25" y="28" width="14" height="12" rx="3" class="lock"/><text x="32" y="52" class="dnum">${d}</text></svg>`;
 
 export default {
-  id: 'chests', name: 'Treasure Chests', short: 'Digit matches / differs', tone: 'porcelain', verb: 'Open',
+  id: 'chests', name: 'Bounty', kind: 'Digit Matches / Differs', ticks: 1, chance: '10% or 90%', short: 'Ten chests, the last digit opens one', tone: 'porcelain', verb: 'Open',
   market: '1HZ10V',
   initial: () => ({ type: 'DIGITMATCH', barrier: 7 }),
   spec: (p) => ({ contract_type: p.type, barrier: p.barrier, duration: 1 }),

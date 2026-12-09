@@ -10,7 +10,7 @@ import { useLooks } from './looks.js';
 const W = 320, H = 228, BASE = 200, LANE = 52, X0 = 30;
 
 export default {
-  id: 'peak', name: 'Peak Race', short: 'Which of 5 ticks is the highest?', tone: 'sky', verb: 'Race',
+  id: 'peak', name: 'Crest', kind: 'High / Low Ticks', ticks: 5, chance: 'about 20%', short: 'Five runners race to the highest (or lowest) tick', tone: 'sky', verb: 'Race',
   market: '1HZ100V',
   initial: () => ({ type: 'TICKHIGH', tick: 1 }),
   spec: (p) => ({ contract_type: p.type, selected_tick: p.tick, barrier: null, duration: 5 }),

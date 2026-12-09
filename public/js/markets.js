@@ -1,4 +1,4 @@
-// Synthetic markets Decima offers. Digit contracts settle on the last digit of these prices.
+// Synthetic markets RippleFX offers. Digit contracts settle on the last digit of these prices.
 export const MARKETS = [
   { symbol: '1HZ100V', name: 'Volatility 100 (1s)', note: 'A tick every second, most movement' },
   { symbol: '1HZ75V', name: 'Volatility 75 (1s)', note: 'A tick every second' },

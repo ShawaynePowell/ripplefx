@@ -1,4 +1,4 @@
-// Decima end-to-end: every table against the local Deriv stand-in (tests/mock/deriv-mock.js).
+// RippleFX end-to-end: every table against the local Deriv stand-in (tests/mock/deriv-mock.js).
 import { test, expect } from '@playwright/test';
 
 async function boot(page, { settings = {}, mock = {} } = {}) {
@@ -7,7 +7,7 @@ async function boot(page, { settings = {}, mock = {} } = {}) {
     if (!localStorage.getItem('decima.settings')) localStorage.setItem('decima.settings', JSON.stringify({ speed: 'fast', ...settings }));
   }, { settings, mock });
   await page.goto('/?mock=1');
-  await expect(page.locator('.live .last')).not.toHaveText('', { timeout: 5000 });
+  await expect(page.locator('.pool-digit')).not.toHaveText('', { timeout: 5000 });
 }
 
 async function signIn(page) {
@@ -36,10 +36,17 @@ async function playAndCheck(page, game) {
   return last;
 }
 
-test('lobby shows the live digit and all six tables before sign-in', async ({ page }) => {
+test('the lounge shows the live digit, real tick stats and all six bots before sign-in', async ({ page }) => {
   await boot(page);
-  await expect(page.locator('.games .game')).toHaveCount(6);
-  await expect(page.locator('.strip span')).toHaveCount(10);
+  await expect(page.locator('.floor .booth')).toHaveCount(6);
+  await expect(page.locator('.booth h3')).toHaveText(['Riptide', 'Aurelia', 'Parity', 'Cascade', 'Crest', 'Bounty']);
+  // the pool's digit is the last digit of the latest tick the mock sent
+  const [digit, last] = await page.evaluate(() => [document.querySelector('.pool-digit').textContent, window.__mock && window.decima.deriv.ticks['1HZ100V'].at(-1).quote.toFixed(2).slice(-1)]);
+  expect(digit).toBe(last);
+  await expect(page.locator('.split-n').first()).toContainText(/\d+% even/);
+  // watch another market
+  await page.getByRole('radio', { name: 'V25' }).click();
+  await expect(page.locator('.rd-mkt')).toHaveText('Volatility 25 (1s)');
   await page.locator('[data-game="wheel"]').click();
   await expect(page.locator('.odds b[data-k="chance"]')).toHaveText('40%');
   await expect(page.locator('.gate')).toContainText('Sign in');
@@ -58,7 +65,7 @@ test('OAuth PKCE sign-in opens the demo account; no token in localStorage', asyn
   expect(legacy).toBe(false);
 });
 
-test('Over/Under Wheel lands on the exit digit', async ({ page }) => {
+test('Riptide (Over/Under wheel) lands on the exit digit', async ({ page }) => {
   await boot(page);
   await signIn(page);
   await page.evaluate(() => { window.__mock.cfg.nextDigits = Array(40).fill(7); });
@@ -71,7 +78,7 @@ test('Over/Under Wheel lands on the exit digit', async ({ page }) => {
   await expect(page.locator('.dealer')).toHaveAttribute('data-mood', 'idle', { timeout: 6000 });
 });
 
-test('Golden Eggs cracks the egg of the exit digit', async ({ page }) => {
+test('Aurelia (golden eggs) cracks the egg of the exit digit', async ({ page }) => {
   await boot(page);
   await signIn(page);
   await page.goto('/?mock=1#/t/eggs');
@@ -84,7 +91,7 @@ test('Golden Eggs cracks the egg of the exit digit', async ({ page }) => {
   await expect(page.locator('.egg.cracked')).toHaveCount(1);
 });
 
-test('Coin Toss shows the losing face honestly', async ({ page }) => {
+test('Parity (coin) shows the losing face honestly', async ({ page }) => {
   await boot(page);
   await signIn(page);
   await page.evaluate(() => { window.__mock.cfg.nextDigits = Array(40).fill(3); });
@@ -94,7 +101,7 @@ test('Coin Toss shows the losing face honestly', async ({ page }) => {
   await expect(page.locator('.coin-wrap')).toHaveClass(/lost/);
 });
 
-test('Five Reels stop on the contract ticks, the fifth decides', async ({ page }) => {
+test('Cascade (five reels) stop on the contract ticks, the fifth decides', async ({ page }) => {
   await boot(page);
   await signIn(page);
   await page.evaluate(() => { window.__mock.cfg.nextDigits = Array.from({ length: 60 }, (_, i) => [0, 3, 1, 4, 2, 1, 0][i % 7]); }); // mixed digits, all under 5
@@ -112,7 +119,7 @@ test('Five Reels stop on the contract ticks, the fifth decides', async ({ page }
   expect(shown).toEqual(ticks.slice(-5));
 });
 
-test('Peak Race crowns the real highest tick and prices all five picks', async ({ page }) => {
+test('Crest (peak race) crowns the real highest tick and prices all five picks', async ({ page }) => {
   await boot(page);
   await signIn(page);
   await page.goto('/?mock=1#/t/peak');
@@ -130,7 +137,7 @@ test('Peak Race crowns the real highest tick and prices all five picks', async (
   if (c.q.length < 5) await expect(page.locator('.peak-note')).toContainText('Deriv ended the race');
 });
 
-test('Peak Race: a race Deriv ends early is shown as ended, not padded', async ({ page }) => {
+test('Crest (peak race): a race Deriv ends early is shown as ended, not padded', async ({ page }) => {
   test.setTimeout(60000);
   await boot(page);
   await signIn(page);
@@ -146,7 +153,7 @@ test('Peak Race: a race Deriv ends early is shown as ended, not padded', async (
   await expect(page.locator('.peak-note')).toContainText(`after ${n} tick`);
 });
 
-test('Treasure Chests opens the chest of the exit digit', async ({ page }) => {
+test('Bounty (treasure chests) opens the chest of the exit digit', async ({ page }) => {
   await boot(page);
   await signIn(page);
   await page.goto('/?mock=1#/t/chests');

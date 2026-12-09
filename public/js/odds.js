@@ -1,4 +1,4 @@
-// Pure maths for Decima: which digits win, honest odds from a live Deriv quote, money formatting.
+// Pure maths for RippleFX: which digits win, honest odds from a live Deriv quote, money formatting.
 // No DOM, no network: unit tested in tests/unit/odds.test.js.
 
 export const DIGIT_TYPES = ['DIGITOVER', 'DIGITUNDER', 'DIGITMATCH', 'DIGITDIFF', 'DIGITEVEN', 'DIGITODD'];

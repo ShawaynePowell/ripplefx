@@ -5,7 +5,7 @@ import { seg } from './controls.js';
 import { sfx } from '../sound.js';
 
 export default {
-  id: 'coin', name: 'Coin Toss', short: 'Digit even / odd', tone: 'plum', verb: 'Toss',
+  id: 'coin', name: 'Parity', kind: 'Digit Even / Odd', ticks: 1, chance: '50%', short: 'One coin, even on one face and odd on the other', tone: 'plum', verb: 'Toss',
   market: '1HZ50V',
   initial: () => ({ type: 'DIGITEVEN' }),
   spec: (p) => ({ contract_type: p.type, barrier: null, duration: 1 }),

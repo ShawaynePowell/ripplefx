@@ -306,7 +306,7 @@ export function tableScreen(app, game) {
     app.toast(end.reason);
   }
 
-  // ---- 24-hour run (Over/Under Wheel) ----
+  // ---- 24-hour run (Riptide) ----
   const DAY = 24 * 60 * 60 * 1000;
   function timeLeft(until, short = false) {
     const ms = Math.max(0, until - Date.now()), hh = Math.floor(ms / 3.6e6), mm = Math.floor(ms / 6e4) % 60, ss = Math.floor(ms / 1000) % 60;
@@ -334,7 +334,7 @@ export function tableScreen(app, game) {
       h('div', { class: 'fields' }, f('stake', `Stake per round (${cur})`, stake.toFixed(2)), f('stopLoss', `Stop if down by (${cur}, optional)`, '', 'no limit')),
       costP,
       app.account?.account_type === 'real' ? h('p', { class: 'warn' }, 'This is your real-money account. Every round is a real trade.') : null,
-      h('p', { class: 'sub' }, 'Keep this table open: the run stops if you leave the table or close the tab, and pauses while the phone is locked. Decima keeps the screen awake while it runs where the browser allows. The balance stop and connection retries stay on.'),
+      h('p', { class: 'sub' }, 'Keep this table open: the run stops if you leave the table or close the tab, and pauses while the phone is locked. RippleFX keeps the screen awake while it runs where the browser allows. The balance stop and connection retries stay on.'),
       h('button', { class: 'play', type: 'submit' }, 'Start 24-hour run'));
     function upd() {
       const v = Number(new FormData(form).get('stake') || 0);

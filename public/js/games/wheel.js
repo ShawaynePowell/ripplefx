@@ -13,7 +13,7 @@ function seg10(i, r) {
 }
 
 export default {
-  id: 'wheel', name: 'Over/Under Wheel', marathon: true, short: 'Digit over / under, 1 tick', tone: 'marigold', verb: 'Spin',
+  id: 'wheel', name: 'Riptide', kind: 'Digit Over / Under', ticks: 1, chance: '10–90%', marathon: true, short: 'A croupier spins the wheel to the last digit', tone: 'marigold', verb: 'Spin',
   market: '1HZ100V',
   initial: () => ({ type: 'DIGITOVER', barrier: 5 }),
   spec: (p) => ({ contract_type: p.type, barrier: p.barrier, duration: 1 }),

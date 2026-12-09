@@ -1,4 +1,4 @@
-# Decima
+# RippleFX
 
 Casino-style tables over real Deriv digit and tick contracts, played with your own Deriv account.
 Every animation lands on the result of Deriv's settled contract, and every table shows its win chance, payout, break-even and Deriv's average cut. Every table has its own synthesised sounds (no audio files), with a mute button on each table and a switch in Settings.
@@ -24,7 +24,7 @@ node tools/screens.mjs   # screenshots of every screen into design/shots/app
 ## Deriv connection
 - New API only: REST at `api.derivws.com`, trading over the one-time-password WebSocket URL from `POST /trading/v1/options/accounts/{id}/otp`. No legacy `ws.derivws.com/websockets/v3`, no `authorize` message.
 - Sign-in: OAuth 2.0 + PKCE at `auth.deriv.com/oauth2` with scope `trade`. Register an app with Deriv, put its app ID in Settings, and register the redirect address shown there.
-  Deriv's guide prefers the code-for-token exchange on a server; Decima tries it from the browser and can use a relay URL set in Settings if Deriv refuses. An API token (+ app ID) works as a fallback.
+  Deriv's guide prefers the code-for-token exchange on a server; RippleFX tries it from the browser and can use a relay URL set in Settings if Deriv refuses. An API token (+ app ID) works as a fallback.
 - The token is kept in `sessionStorage` only.
 - The demo account opens first. Real-money play stays off until it is turned on in Settings, and turns off again when the tab closes.
 

@@ -15,7 +15,7 @@ const eggSvg = (d) => `<svg viewBox="0 0 60 76" aria-hidden="true">
   </g></svg>`;
 
 export default {
-  id: 'eggs', name: 'Golden Eggs', short: 'Digit matches / differs', tone: 'mint', verb: 'Crack',
+  id: 'eggs', name: 'Aurelia', kind: 'Digit Matches / Differs', ticks: 1, chance: '10% or 90%', short: 'Ten golden eggs, the last digit cracks one', tone: 'mint', verb: 'Crack',
   market: '1HZ25V',
   initial: () => ({ type: 'DIGITDIFF', barrier: 3 }),
   spec: (p) => ({ contract_type: p.type, barrier: p.barrier, duration: 1 }),

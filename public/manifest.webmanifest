@@ -1,2 +1,2 @@
-{ "name": "Decima", "short_name": "Decima", "start_url": "./", "display": "standalone", "background_color": "#2A0F24", "theme_color": "#2A0F24",
+{ "name": "RippleFX", "short_name": "RippleFX", "start_url": "./", "display": "standalone", "background_color": "#061417", "theme_color": "#061417",
   "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" }] }

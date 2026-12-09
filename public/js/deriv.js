@@ -140,7 +140,7 @@ export class Socket {
 }
 
 /**
- * Decima's connection to Deriv: a public socket for ticks and prices, plus a trading
+ * RippleFX's connection to Deriv: a public socket for ticks and prices, plus a trading
  * socket for the signed-in account (opened through a fresh OTP URL on every connect).
  */
 export class Deriv {
@@ -163,7 +163,7 @@ export class Deriv {
     if (!this[`sub:${symbol}`]) {
       this[`sub:${symbol}`] = true;
       try {
-        const h = await this.pub.send({ ticks_history: symbol, end: 'latest', count: 60, style: 'ticks' });
+        const h = await this.pub.send({ ticks_history: symbol, end: 'latest', count: 200, style: 'ticks' });
         if (h.pip_size !== undefined) this.pips[symbol] = Number(h.pip_size);
         const { prices = [], times = [] } = h.history || {};
         prices.forEach((q, i) => buf.push({ epoch: times[i], quote: Number(q) }));

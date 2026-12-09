@@ -8,7 +8,7 @@ import { sfx } from '../sound.js';
 const CELL = 64; // px per symbol on a reel strip
 
 export default {
-  id: 'reels', name: 'Five Reels', short: 'Each reel is a real tick, the fifth decides', tone: 'rose', verb: 'Pull',
+  id: 'reels', name: 'Cascade', kind: 'Digit Over / Under', ticks: 5, chance: '10–90%', short: 'Five reels, one per real tick; the fifth decides', tone: 'rose', verb: 'Pull',
   market: '1HZ75V',
   initial: () => ({ type: 'DIGITUNDER', barrier: 5 }),
   spec: (p) => ({ contract_type: p.type, barrier: p.barrier, duration: 5 }),

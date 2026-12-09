@@ -1,25 +1,44 @@
-# Decima: design direction (draft for OK)
+# RippleFX: design direction
 
-**Name:** Decima. Latin for "tenth": the ten digits 0–9 that every digit contract settles on.
-**Line:** Ten digits, real ticks. The odds are printed on every table.
+**Name:** RippleFX. Every tick of a Deriv price sends out a ripple; every bot settles on where it lands, the last digit.
+**Feel:** a futuristic trading lounge after dark. Deep water and low brass light, not neon arcade. Real prices, real ticks, real odds on every table.
 
-## Look
-- Palette "plum lacquer and brass": Aubergine #2A0F24 (base), Plum #40183A (surfaces), Marigold #F5B427 (brand, Play), Mint #5ED3B4 (wins, demo), Rose #FF5C7A (losses, cost), Porcelain #FFF4E0 (text).
-- Type: Unbounded (heavy, wide numerals) for digits and titles; Onest for odds, history, settings.
-- The live last digit is the hero of the lobby. Every table puts win chance, payout, break-even and Deriv's average cut beside the Play button.
-
-## Tables (each an animated skin over one real Deriv contract)
-| Table | Contract | Animation lands on |
+## Tokens
+| Token | Hex | Role |
 |---|---|---|
-| Over/Under Wheel | DIGITOVER / DIGITUNDER, 1 tick | the settled exit digit |
-| Golden Eggs | DIGITMATCH / DIGITDIFF | the egg of the exit digit cracks |
-| Coin Toss | DIGITEVEN / DIGITODD | coin face = exit digit, even or odd |
-| Five Reels | DIGITOVER / DIGITUNDER, 5 ticks | reel n = last digit of real tick n; the fifth decides |
-| Peak Race | TICKHIGH / TICKLOW (High/Low Ticks), 5 ticks | five runners climb to the real ticks; Deriv ends a lost race early |
-| Treasure Chests | DIGITMATCH / DIGITDIFF, 1 tick | the chest of the exit digit opens |
+| Abyss | #061417 | page base, deep teal-black (not neutral black) |
+| Deep / Deep-2 / Deep-3 | #0C2427 / #123236 / #1A4246 | surfaces, raised surfaces, active fills |
+| Brass | #F2B84B | primary actions, lounge light, your picks |
+| Glow | #4FF0C8 | bioluminescent aqua: wins, live data, even digits |
+| Coral | #FF6B5E | losses, Deriv's cut, warnings |
+| Foam | #E9F5F1 | text |
+| Mist | #8EB0AA | secondary text (4.6:1 on Deep) |
 
-Every table: manual play and auto-play (stake, rounds, stop after losing X, stop after winning Y).
+Type: **Chakra Petch** (squared, instrument-panel numerals) for numbers, bot names and headings; **Manrope** for reading. Two clearly different families; no mono labels, no all-caps eyebrows.
 
-## App
-Lobby, balance header with demo/real switch (real off until turned on in Settings), table screens, history, settings.
-Sign-in: Deriv OAuth with PKCE; new API only (REST api.derivws.com + OTP WebSocket URLs). No simulated or faked results.
+## The hero: the Ripple pool
+The lobby opens on a live pool, not a price ticker. The latest real tick drops into the centre: its last digit sits there large, and a ring spreads out to a dial of the ten digits 0–9 around the rim, where that digit's marker lights. Each marker carries an arc showing how often that digit came up in the last 200 real ticks (they hover around 10%, which is the honest point). Beside the pool: the full price with the last digit picked out, a sparkline of the last 60 ticks, and market chips to watch another market. Motion is the one orchestrated moment on the page and stops under reduced motion.
+
+## Bots on the floor
+Each table is a bot with its own name; the contract stays printed under it.
+
+| Bot | Contract | Character |
+|---|---|---|
+| Riptide | Digit Over / Under, 1 tick (wheel + croupier) | the wheel that pulls you in |
+| Aurelia | Digit Matches / Differs, 1 tick (golden eggs) | the golden nest |
+| Parity | Digit Even / Odd, 1 tick (coin) | one coin, two faces |
+| Cascade | Digit Over / Under, 5 ticks (five reels) | five ticks tumbling |
+| Crest | High / Low Ticks, 5 ticks (race) | which tick tops the wave |
+| Bounty | Digit Matches / Differs, 1 tick (chests) | ten chests, one opens |
+
+Booth cards show name, contract, duration, exact win chance range, and your running total there when you have one.
+
+## Layout
+- Phone (<768): header, pool, booths in one column, bottom nav.
+- Tablet (768–1023): pool and its read-outs side by side; booths in two columns; tables centred at 640px.
+- Desktop (≥1024): left rail navigation, content up to 1240px; pool + read-outs as one wide panel; booths in three columns; on a table the stage sits left and the bet slip right, sticky. Sheets become centred dialogs.
+
+## Review against generic defaults
+- Rejected the design-system tool's suggestion (slate #0F172A, green CTA, Inter): the standard fintech dark kit. Kept its breakpoints and accessibility checks.
+- Not the near-black + single acid accent cliché: the base is tinted teal and the accents split warm (brass, your actions) and cool (glow, live data and wins), each with a job.
+- Not a SaaS card grid: booths differ in size by role, the hero is a live instrument, and radii follow hierarchy (pool round, booths 22px, chips pill).
