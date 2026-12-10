@@ -503,3 +503,26 @@ test('on a phone every bot fits one screen: the play button shows without scroll
     expect(fit.bottom, g).toBeLessThanOrEqual(fit.vh);
   }
 });
+
+test('the top-right menu opens Lounge, History and Settings; History can be cleared after a confirm', async ({ page }) => {
+  await boot(page);
+  await signIn(page);
+  await expect(page.locator('nav.nav')).toHaveCount(0); // no side or bottom bar any more
+  await playAndCheck(page, 'coin');
+  await page.getByRole('button', { name: 'Menu' }).click();
+  await expect(page.getByRole('navigation', { name: 'Main' }).getByRole('link')).toHaveText(['Lounge', 'History', 'Settings']);
+  await page.getByRole('link', { name: 'History' }).click();
+  await expect(page).toHaveURL(/#\/history$/);
+  await expect(page.getByRole('navigation', { name: 'Main' })).toBeHidden();
+  await expect(page.locator('.rounds li')).toHaveCount(1);
+  await page.getByRole('button', { name: 'Clear history' }).click();
+  await page.getByRole('button', { name: 'Keep it' }).click();
+  await expect(page.locator('.rounds li')).toHaveCount(1);
+  await page.getByRole('button', { name: 'Clear history' }).click();
+  await page.getByRole('button', { name: 'Clear 1 round' }).click();
+  await expect(page.locator('.rounds li')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Clear history' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Menu' }).click();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('navigation', { name: 'Main' })).toBeHidden();
+});

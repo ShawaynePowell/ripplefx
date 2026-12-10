@@ -48,10 +48,9 @@ app.deriv.on('balance', (b) => { app.balance = b.balance; renderHeader(); });
 // ---------- shell ----------
 const header = h('header', { class: 'top' });
 const view = h('div', { class: 'view' });
-const nav = h('nav', { class: 'nav', 'aria-label': 'Main' });
 const sheetHost = h('div', { class: 'sheet-host', hidden: true });
 const toastHost = h('div', { class: 'toasts', 'aria-live': 'polite' });
-document.getElementById('app').append(header, view, nav, sheetHost, toastHost);
+document.getElementById('app').append(header, view, sheetHost, toastHost);
 
 // Brand mark: a drop and two ripples.
 const token = () => h('span', { class: 'token', 'aria-hidden': 'true', html: '<svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="14" class="r2"/><circle cx="16" cy="16" r="9" class="r1"/><circle cx="16" cy="16" r="4.5" class="dr"/></svg>' });
@@ -66,16 +65,29 @@ function renderHeader() {
     h('a', { class: 'mark', href: '#/', 'aria-label': 'RippleFX lounge' }, token(), h('span', { class: 'word' }, 'Ripple', h('b', {}, 'FX'))),
     MOCK ? h('span', { class: 'mock-badge', title: 'Using the local test server, not Deriv' }, 'Test') : '',
     SANDBOX ? h('span', { class: 'sandbox-badge', title: 'Sandbox site: changes are tested here before going live. Settings and sign-in are kept apart from the live site.' }, 'Sandbox') : '',
-    right);
+    right, menuButton);
 }
 
-function renderNav(route) {
-  const item = (href, label, icon, on) => h('a', { href, class: on ? 'on' : '', 'aria-current': on ? 'page' : null }, h('span', { class: `ico ${icon}`, 'aria-hidden': 'true' }), label);
-  nav.replaceChildren(
-    item('#/', 'Lounge', 'i-tables', route === 'lobby'),
-    item('#/history', 'History', 'i-history', route === 'history'),
-    item('#/settings', 'Settings', 'i-settings', route === 'settings'));
+// Main menu: a button at the top right opens Lounge, History and Settings.
+let currentRoute = 'lobby';
+const menuButton = h('button', { class: 'menu-btn', type: 'button', 'aria-label': 'Menu', 'aria-haspopup': 'true', 'aria-expanded': 'false', onclick: (e) => { e.stopPropagation(); toggleMenu(); } },
+  h('span', { class: 'burger', 'aria-hidden': 'true' }, h('i'), h('i'), h('i')));
+const menu = h('nav', { class: 'menu', 'aria-label': 'Main', hidden: true });
+document.getElementById('app').append(menu);
+function closeMenu() { menu.hidden = true; menuButton.setAttribute('aria-expanded', 'false'); }
+function toggleMenu() {
+  if (!menu.hidden) return closeMenu();
+  const item = (href, label, icon, on) => h('a', { href, class: on ? 'on' : '', 'aria-current': on ? 'page' : null, onclick: closeMenu }, h('span', { class: `ico ${icon}`, 'aria-hidden': 'true' }), label);
+  menu.replaceChildren(
+    item('#/', 'Lounge', 'i-tables', currentRoute === 'lobby'),
+    item('#/history', 'History', 'i-history', currentRoute === 'history'),
+    item('#/settings', 'Settings', 'i-settings', currentRoute === 'settings'));
+  menu.hidden = false; menuButton.setAttribute('aria-expanded', 'true');
+  menu.querySelector('a')?.focus();
 }
+document.addEventListener('click', (e) => { if (!menu.hidden && !menu.contains(e.target)) closeMenu(); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !menu.hidden) { closeMenu(); menuButton.focus(); } });
+function renderNav(route) { currentRoute = route; closeMenu(); }
 
 // ---------- sheets & toasts ----------
 let sheetClose = null;
@@ -206,7 +218,14 @@ function historyScreen() {
     h('div', { class: 'what' }, h('b', {}, r.gameName), h('small', {}, `${r.label}, ${marketName(r.symbol)}, ${new Date(r.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}`)),
     h('div', { class: 'money' }, h('b', {}, fmtSigned(r.profit, cur)), h('small', {}, `stake ${fmtMoney(r.stake, cur)}`)))))
     : h('div', { class: 'empty' }, h('p', {}, 'No rounds on this account yet. Pick a table to play.'), h('a', { class: 'play', href: '#/' }, 'See the tables'));
-  return h('main', { class: 'screen history' }, h('h1', {}, 'History'),
+  const clear = list.length ? h('button', { class: 'ghost clear-history', type: 'button', onclick: confirmClear }, 'Clear history') : null;
+  function confirmClear() {
+    const yes = h('button', { class: 'danger', type: 'button', onclick: () => { Store.clearHistory(app.account.account_id); app.history = []; app.closeSheet(); route(); app.toast('History cleared.'); } }, `Clear ${list.length} round${list.length === 1 ? '' : 's'}`);
+    app.openSheet('Clear your history?', h('div', {},
+      h('p', {}, `This removes ${list.length === 1 ? 'the 1 round' : `all ${list.length} rounds`} recorded in RippleFX for account ${app.account.account_id} on this device. It can't be undone. Your trades and balance at Deriv are not affected.`),
+      h('div', { class: 'row-btns' }, h('button', { class: 'ghost', type: 'button', onclick: () => app.closeSheet() }, 'Keep it'), yes)));
+  }
+  return h('main', { class: 'screen history' }, h('div', { class: 'history-head' }, h('h1', {}, 'History'), clear),
     h('p', { class: 'sub' }, `${app.account.account_type === 'real' ? 'Real' : 'Demo'} account ${app.account.account_id}. Rounds played in RippleFX on this device.`),
     stats, exp, rows);
 }
@@ -254,7 +273,6 @@ function settingsScreen() {
     sec('Sound', h('div', { class: 'row-line' }, h('div', {}, h('b', {}, 'Table sounds'), h('small', {}, 'Spins, flips, cracks, and a chime when Deriv settles a win.')), soundSwitch)),
     sec('Deriv app', appForm),
     sec('Admin', h('div', { class: 'row-line' }, h('div', {}, h('b', {}, 'Admin tools'), h('small', {}, 'Shows the Admin button on Riptide: auto-trades until you stop it, two spins per pick. This only hides the button; it is not a lock.')), adminSwitch)),
-    app.account ? sec('History', h('button', { class: 'ghost', type: 'button', onclick: () => { Store.clearHistory(app.account.account_id); app.history = []; app.toast('History cleared for this account.'); } }, 'Clear history for this account')) : null,
     sec('Honesty', h('p', { class: 'sub' }, 'RippleFX has no simulated or practice-real mode and never invents a result: every animation lands on Deriv\'s settled contract.'), h('a', { class: 'ghost', href: '#/odds' }, 'How the odds work')));
 }
 
