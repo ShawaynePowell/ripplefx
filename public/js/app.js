@@ -262,7 +262,7 @@ function settingsScreen() {
 function oddsScreen() {
   const rows = [
     ['Riptide (wheel)', 'Digit Over / Under', 'Count the winning digits: Over 5 wins on 6, 7, 8, 9, so 40%.'],
-    ['Aurelia (eggs)', 'Digit Matches / Differs', 'Matches wins on 1 digit (10%), Differs on 9 (90%).'],
+    ['Aurelia (ball drop)', 'Digit Matches / Differs', 'Matches wins on 1 digit (10%), Differs on 9 (90%).'],
     ['Parity (coin)', 'Digit Even / Odd', '5 digits each: 50%.'],
     ['Cascade (reels)', 'Digit Over / Under, 5 ticks', 'Only the exit tick counts, so the same as Riptide.'],
     ['Crest (race)', 'High / Low Ticks, 5 ticks', 'Roughly 1 in 5, a bit more for the first and last tick. We price all five picks and show the fair split.'],

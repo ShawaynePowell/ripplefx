@@ -1,21 +1,27 @@
-// Golden Eggs → DIGITMATCH / DIGITDIFF, 1 tick. The egg of Deriv's exit digit cracks open.
-import { h, sleep, dur } from '../fx.js';
+// Aurelia's golden drop → DIGITMATCH / DIGITDIFF, 1 tick. A golden ball bounces down a peg board into the pocket
+// of Deriv's exit digit. The bounce path is drawn only after Deriv settles: its last pocket is that digit.
+// (The id stays 'eggs' so saved picks and links keep working.)
+import { h, s, sleep, dur, tween } from '../fx.js';
 import { contractLabel } from '../odds.js';
 import { seg, digitRow } from './controls.js';
 import { sfx } from '../sound.js';
 import { useLooks } from './looks.js';
 
-const EGG = 'M30 4 C44 4 54 26 54 46 C54 62 43 72 30 72 C17 72 6 62 6 46 C6 26 16 4 30 4 Z';
-const eggSvg = (d) => `<svg viewBox="0 0 60 76" aria-hidden="true">
-  <g class="whole"><path d="${EGG}" class="shell"/><path d="M18 22 C20 14 24 10 28 9" class="shine"/><text x="30" y="52" class="enum">${d}</text></g>
-  <g class="open">
-    <path class="cup" d="M6 44 C6 62 17 72 30 72 C43 72 54 62 54 44 l-6 5 l-6 -7 l-6 6 l-6 -7 l-6 7 l-6 -6 l-6 7 Z"/>
-    <circle class="yolk" cx="30" cy="52" r="13"/><text x="30" y="58" class="ynum">${d}</text>
-    <path class="cap" d="M6 44 C6 24 16 4 30 4 C44 4 54 24 54 44 l-6 5 l-6 -7 l-6 6 l-6 -7 l-6 7 l-6 -6 l-6 7 Z"/>
-  </g></svg>`;
+const W = 220, H = 214, ROWS = 9, GAP = 11, ROW0 = 34, ROWH = 19, BALL_Y0 = 12;
+const rowY = (k) => ROW0 + k * ROWH;
+
+// Nine rows of pegs: the ball meets one peg per row and goes half a pocket left or right, so after nine
+// bounces from the centre it sits over pocket d when it went right d times (d rights, 9 - d lefts, shuffled).
+export function dropPath(digit, rand = Math.random) {
+  const moves = [...Array(digit).fill(1), ...Array(ROWS - digit).fill(-1)];
+  for (let i = moves.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [moves[i], moves[j]] = [moves[j], moves[i]]; }
+  const xs = [W / 2];
+  for (const m of moves) xs.push(xs.at(-1) + m * GAP);
+  return xs; // xs[k] is the peg hit on row k; xs[9] is the centre of the pocket
+}
 
 export default {
-  id: 'eggs', name: 'Aurelia', kind: 'Digit Matches / Differs', ticks: 1, chance: '10% or 90%', short: 'Ten golden eggs, the last digit cracks one', tone: 'mint', verb: 'Crack',
+  id: 'eggs', name: 'Aurelia', kind: 'Digit Matches / Differs', ticks: 1, chance: '10% or 90%', short: 'A golden ball bounces down the pegs into the last digit', tone: 'mint', verb: 'Drop',
   market: '1HZ25V',
   initial: () => ({ type: 'DIGITDIFF', barrier: 3 }),
   spec: (p) => ({ contract_type: p.type, barrier: p.barrier, duration: 1 }),
@@ -23,40 +29,75 @@ export default {
   controls(p, set) {
     return [
       seg([{ value: 'DIGITMATCH', label: 'Matches' }, { value: 'DIGITDIFF', label: 'Differs' }], p.type, (type) => set({ ...p, type }), 'Matches or differs'),
-      digitRow(p.type, p.barrier, (barrier) => set({ ...p, barrier }), { label: 'Your egg' }),
+      digitRow(p.type, p.barrier, (barrier) => set({ ...p, barrier }), { label: 'Your pocket' }),
     ];
   },
   mount(stage, ctx) {
     useLooks();
-    const eggs = [];
-    const nest = h('div', { class: 'nest' });
-    for (let d = 0; d < 10; d++) {
-      const egg = h('button', { type: 'button', class: 'egg', 'data-digit': d, 'aria-label': `Egg ${d}`, html: eggSvg(d), onclick: () => ctx.setPick?.({ barrier: d }) });
-      egg.style.setProperty('--i', d);
-      eggs.push(egg); nest.append(egg);
+    const pegs = s('g', { class: 'pegs' });
+    for (let k = 0; k < ROWS; k++) {
+      for (let j = k % 2; j <= 20; j += 2) {
+        const x = j * GAP;
+        if (x < 6 || x > W - 6) continue;
+        pegs.append(s('circle', { cx: x, cy: rowY(k), r: 2.6, class: 'peg', 'data-k': k, 'data-x': x }));
+      }
     }
-    stage.append(nest);
-    let knocks = 0;
-    const quiet = () => { clearInterval(knocks); knocks = 0; };
+    const walls = s('g', { class: 'walls' });
+    for (let d = 0; d <= 10; d++) walls.append(s('rect', { x: d * 22 - 1.2, y: H - 19, width: 2.4, height: 19, rx: 1.2 }));
+    const svg = s('svg', { viewBox: `0 0 ${W} ${H}`, class: 'board-svg', 'aria-hidden': 'true' },
+      s('path', { d: `M${W / 2 - 16} 0 L${W / 2 - 9} 18 L${W / 2 + 9} 18 L${W / 2 + 16} 0 Z`, class: 'chute' }), pegs, walls);
+    const ball = h('i', { class: 'drop-ball' });
+    const pockets = [];
+    const row = h('div', { class: 'pockets' });
+    for (let d = 0; d < 10; d++) {
+      const b = h('button', { type: 'button', class: 'pocket', 'data-digit': d, 'aria-label': `Pocket ${d}`, onclick: () => ctx.setPick?.({ barrier: d }) }, String(d));
+      pockets.push(b); row.append(b);
+    }
+    const board = h('div', { class: 'board' }, h('div', { class: 'board-in' }, svg, ball), row);
+    stage.append(board);
+    const put = (x, y) => { ball.style.left = `${(x / W) * 100}%`; ball.style.top = `${(y / H) * 100}%`; };
+    put(W / 2, BALL_Y0);
+    let shake = 0;
+    const calm = () => { clearInterval(shake); shake = 0; ball.classList.remove('ready'); };
+    const flash = (k, x) => {
+      const p = pegs.querySelector(`[data-k="${k}"][data-x="${x}"]`);
+      if (p) { p.classList.remove('hit'); void p.getBoundingClientRect(); p.classList.add('hit'); }
+    };
     return {
-      pick(p) { eggs.forEach((e, d) => { e.classList.toggle('picked', d === p.barrier); e.classList.toggle('match', p.type === 'DIGITMATCH'); }); },
+      pick(p) {
+        pockets.forEach((b, d) => {
+          const mine = d === p.barrier;
+          b.classList.toggle('picked', mine);
+          b.classList.toggle('winning', p.type === 'DIGITMATCH' ? mine : !mine);
+        });
+      },
       wait() {
-        nest.classList.remove('done');
-        eggs.forEach((e) => e.classList.remove('cracked', 'dim', 'won', 'lost'));
-        nest.classList.add('wobble');
-        quiet(); sfx('knock'); knocks = setInterval(() => sfx('knock'), 250);
+        board.classList.remove('done');
+        pockets.forEach((b) => b.classList.remove('landed', 'won', 'lost'));
+        ball.classList.remove('won', 'lost', 'in');
+        calm(); put(W / 2, BALL_Y0); ball.classList.add('ready'); sfx('rattle'); shake = setInterval(() => sfx('tick'), 300);
       },
       async land(r) {
-        nest.classList.remove('wobble'); quiet();
-        sfx('crack');
-        const egg = eggs[r.exitDigit];
-        egg.classList.add('cracked', r.status);
-        await sleep(dur(150));
-        eggs.forEach((e, d) => { if (d !== r.exitDigit) e.classList.add('dim'); });
-        nest.classList.add('done');
-        await sleep(dur(650));
+        calm();
+        const xs = dropPath(r.exitDigit);
+        const hop = dur(105);
+        // into the chute and onto the first peg
+        await tween(dur(170), (t) => put(W / 2, BALL_Y0 + (rowY(0) - 5 - BALL_Y0) * t * t), (t) => t);
+        for (let k = 0; k < ROWS; k++) {
+          flash(k, xs[k]); sfx('clack');
+          const x0 = xs[k], x1 = xs[k + 1], y0 = rowY(k) - 5;
+          const y1 = k + 1 < ROWS ? rowY(k + 1) - 5 : H - 9;
+          const ms = k + 1 < ROWS ? hop : dur(200);
+          await tween(ms, (t) => put(x0 + (x1 - x0) * t, y0 + (y1 - y0) * t * t - 6 * Math.sin(Math.PI * t) * (1 - t)), (t) => t);
+        }
+        sfx('thump');
+        const pocket = pockets[r.exitDigit];
+        ball.classList.add('in', r.status);
+        pocket.classList.add('landed', r.status);
+        board.classList.add('done');
+        await sleep(dur(600));
       },
-      stop() { nest.classList.remove('wobble'); quiet(); },
+      stop() { calm(); put(W / 2, BALL_Y0); },
     };
   },
 };

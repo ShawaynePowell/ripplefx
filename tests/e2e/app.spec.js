@@ -97,17 +97,17 @@ test('Riptide (Over/Under wheel) lands on the exit digit', async ({ page }) => {
   await expect(page.locator('.dealer')).toHaveAttribute('data-mood', 'idle', { timeout: 6000 });
 });
 
-test('Aurelia (golden eggs) cracks the egg of the exit digit', async ({ page }) => {
+test('Aurelia drops the golden ball into the pocket of the exit digit', async ({ page }) => {
   await boot(page);
   await signIn(page);
   await page.goto('/?mock=1#/t/eggs');
   await page.getByRole('radio', { name: 'Matches' }).click();
-  await page.getByRole('radio', { name: 'Your egg 4' }).click();
+  await page.getByRole('radio', { name: 'Your pocket 4' }).click();
   await page.evaluate(() => { window.__mock.cfg.nextDigits = Array(40).fill(4); });
   const r = await playAndCheck(page, 'eggs');
   expect(r.won).toBe(true);
-  await expect(page.locator('.egg[data-digit="4"]')).toHaveClass(/cracked/);
-  await expect(page.locator('.egg.cracked')).toHaveCount(1);
+  await expect(page.locator('.pocket[data-digit="4"]')).toHaveClass(/landed/);
+  await expect(page.locator('.pocket.landed')).toHaveCount(1);
 });
 
 test('Parity (coin) shows the losing face honestly', async ({ page }) => {
