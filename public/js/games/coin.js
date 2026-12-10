@@ -70,9 +70,13 @@ export default {
     reset();
     let raf = 0, steps = 0;
     const quiet = () => { cancelAnimationFrame(raf); raf = 0; clearInterval(steps); steps = 0; };
+    // After each result everyone walks back to their spot (a quick fade), ready for the next kick.
+    let back = 0;
+    const goBack = () => { wrap.classList.add('resetting'); back = setTimeout(() => { reset(); wrap.classList.remove('won', 'lost', 'resetting'); }, dur(280)); };
     return {
       pick(p) { wrap.dataset.side = p.type === 'DIGITEVEN' ? 'even' : 'odd'; },
       wait() {
+        clearTimeout(back); wrap.classList.remove('resetting');
         quiet(); reset();
         wrap.classList.remove('won', 'lost'); wrap.classList.add('ready');
         sfx('whoosh'); steps = setInterval(() => sfx('tick'), 420);
@@ -110,8 +114,9 @@ export default {
         wrap.classList.add(r.status);
         await sleep(dur(450));
         st.classList.remove('kicked');
+        clearTimeout(back); back = setTimeout(goBack, dur(2600));
       },
-      stop() { quiet(); wrap.classList.remove('ready'); },
+      stop() { quiet(); clearTimeout(back); wrap.classList.remove('ready', 'resetting'); },
     };
   },
 };

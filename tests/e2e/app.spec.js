@@ -529,3 +529,33 @@ test('the top-right menu opens Lounge, History and Settings; History can be clea
   await page.keyboard.press('Escape');
   await expect(page.getByRole('navigation', { name: 'Main' })).toBeHidden();
 });
+
+test('after each result the four scene games go back to their start (odds and payout untouched)', async ({ page }) => {
+  test.setTimeout(60000);
+  await boot(page);
+  await signIn(page);
+  await playAndCheck(page, 'coin');
+  await expect(page.locator('.pitch .half.scored')).toHaveCount(1); // the result shows first
+  await expect(page.locator('.pitch .half.scored')).toHaveCount(0, { timeout: 6000 });
+  await expect(page.locator('.pitch')).not.toHaveClass(/won|lost|resetting/);
+  await expect(page.locator('.pitch .ball-num')).toHaveText('');
+
+  await playAndCheck(page, 'reels');
+  await expect(page.locator('.alley .frame.done')).toHaveCount(5);
+  await expect(page.locator('.alley .frame.done')).toHaveCount(0, { timeout: 6000 });
+  await expect(page.locator('.alley .pin.down')).toHaveCount(0);
+  await expect(page.locator('.alley')).not.toHaveClass(/won|lost|resetting/);
+
+  await playAndCheck(page, 'chests');
+  await expect(page.locator('.safe')).toHaveClass(/open/);
+  await expect(page.locator('.safe')).not.toHaveClass(/open/, { timeout: 6000 });
+  await expect(page.locator('.safe .dial-n.landed')).toHaveCount(0, { timeout: 6000 });
+  await expect.poll(() => page.locator('.safe .dial').evaluate((el) => Math.round(((Number(el.getAttribute('transform').match(/rotate\(([-\d.]+)/)[1]) % 360) + 360) % 360)), { timeout: 6000 }).toBe(0);
+
+  await playAndCheck(page, 'peak');
+  await expect(page.locator('.peak-svg .crown[opacity="1"]')).not.toHaveCount(0);
+  await expect(page.locator('.peak-svg .crown[opacity="1"]')).toHaveCount(0, { timeout: 6000 });
+  await expect(page.locator('.peak-wrap')).not.toHaveClass(/won|lost/, { timeout: 6000 });
+  await expect(page.locator('.peak-svg .tether')).toHaveCount(5);
+  expect(await page.locator('.peak-svg .tether').evaluateAll((els) => els.every((e) => e.getAttribute('y2') === '200'))).toBe(true); // all back on the field
+});

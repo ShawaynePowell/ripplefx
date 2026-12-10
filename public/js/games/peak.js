@@ -67,7 +67,19 @@ export default {
       const lo = Math.min(...qs), hi = Math.max(...qs);
       return qs.map((q) => (hi === lo ? BASE - 70 : BASE - 22 - ((q - lo) / (hi - lo)) * 96));
     };
+    const noteFor = (p) => p.type === 'TICKHIGH' ? `Win if balloon ${p.tick}'s tick is the highest of the five (a tie for highest counts).` : `Win if balloon ${p.tick}'s tick is the lowest of the five (a tie for lowest counts).`;
     const reset = () => lanes.forEach((L) => { place(L, BASE); L.price.textContent = ''; L.crown.setAttribute('opacity', 0); L.runner.classList.remove('won', 'lost', 'top', 'out'); });
+    // After each result the balloons float back down to the field, ready for the next launch.
+    let back = 0, landing = false;
+    const goBack = () => {
+      const from = lanes.map((L) => L.y);
+      landing = true;
+      lanes.forEach((L) => L.crown.setAttribute('opacity', 0));
+      tween(dur(700), (t) => { if (landing) lanes.forEach((L, i) => place(L, from[i] + (BASE - from[i]) * t)); }).then(() => {
+        if (!landing) return;
+        landing = false; reset(); wrap.classList.remove('won', 'lost'); note.textContent = noteFor(pick);
+      });
+    };
     const bounce = () => {
       const t = performance.now() / 260;
       lanes.forEach((L, i) => { if (L.y === BASE) place(L, BASE, Math.abs(Math.sin(t + i * 0.9)) * 5); }); // tugging at the ground, burners lit
@@ -78,9 +90,10 @@ export default {
         pick = p;
         lanes.forEach((L, i) => L.runner.classList.toggle('mine', i + 1 === p.tick));
         wrap.dataset.type = p.type;
-        note.textContent = p.type === 'TICKHIGH' ? `Win if balloon ${p.tick}'s tick is the highest of the five (a tie for highest counts).` : `Win if balloon ${p.tick}'s tick is the lowest of the five (a tie for lowest counts).`;
+        note.textContent = noteFor(p);
       },
       wait() {
+        clearTimeout(back); landing = false;
         reset(); live = []; waiting = true; wrap.classList.remove('won', 'lost');
         raf = requestAnimationFrame(bounce);
       },
@@ -116,6 +129,7 @@ export default {
         });
         lanes[pick.tick - 1].runner.classList.add(r.status);
         wrap.classList.add(r.status);
+        clearTimeout(back); back = setTimeout(goBack, dur(2600));
         for (let i = qs.length; i < 5; i++) lanes[i].runner.classList.add('out');
         const leaders = qs.map((q, i) => (q === ext ? i + 1 : 0)).filter(Boolean);
         const word = r.contract_type === 'TICKLOW' ? 'lowest' : 'highest';
@@ -123,7 +137,7 @@ export default {
           ? `Balloon ${leaders.join(' and ')} went ${r.contract_type === 'TICKLOW' ? 'lower' : 'higher'} than yours, so Deriv ended the race after ${qs.length} tick${qs.length === 1 ? '' : 's'}: balloon ${pick.tick} can't win.`
           : `Balloon ${leaders.join(' and ')} finished ${word}. You picked ${pick.tick}.`;
       },
-      stop() { waiting = false; cancelAnimationFrame(raf); },
+      stop() { waiting = false; cancelAnimationFrame(raf); clearTimeout(back); landing = false; },
     };
   },
 };

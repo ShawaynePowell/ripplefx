@@ -55,12 +55,17 @@ export default {
     home();
     let raf = 0, idle = 0;
     const quiet = () => { cancelAnimationFrame(raf); raf = 0; clearInterval(idle); idle = 0; wrap.classList.remove('ready'); };
+    const clearCard = () => frames.forEach((f) => { f.classList.remove('hit', 'miss', 'done'); f.querySelector('b').textContent = '–'; });
+    // After each result the pins stand back up and the ball returns, ready for the next round.
+    let back = 0;
+    const goBack = () => { wrap.classList.add('resetting'); back = setTimeout(() => { standAll(); home(); clearCard(); wrap.classList.remove('won', 'lost', 'resetting'); }, dur(280)); };
     return {
       pick(p) { wrap.dataset.wins = winDigits(p.type, p.barrier).join(''); },
       wait() {
+        clearTimeout(back); wrap.classList.remove('resetting');
         quiet(); standAll(); home();
         wrap.classList.remove('won', 'lost'); wrap.classList.add('ready');
-        frames.forEach((f) => { f.classList.remove('hit', 'miss', 'done'); f.querySelector('b').textContent = '–'; });
+        clearCard();
         sfx('rattle'); idle = setInterval(() => sfx('tick'), 500);
         const t0 = performance.now();
         const step = (now) => { const t = (now - t0) / 1000; ballAt(150 + Math.sin(t * 2.4) * 26, 222, 13); raf = requestAnimationFrame(step); };
@@ -89,8 +94,9 @@ export default {
           await sleep(dur(last ? 380 : 170));
         }
         wrap.classList.add(r.status);
+        clearTimeout(back); back = setTimeout(goBack, dur(2600));
       },
-      stop() { quiet(); home(); },
+      stop() { quiet(); clearTimeout(back); wrap.classList.remove('resetting'); home(); },
     };
   },
 };

@@ -71,6 +71,18 @@ export default {
     };
     apply();
     const quiet = () => { cancelAnimationFrame(raf); raf = 0; clearInterval(clicks); clicks = 0; };
+    // After each result the door swings shut and the dial turns back to 0, ready for the next round.
+    let back = 0, round = 0;
+    const goBack = () => {
+      wrap.classList.remove('open');
+      sfx('creak');
+      back = setTimeout(async () => {
+        nums.forEach((n) => n.classList.remove('landed'));
+        wrap.classList.remove('won', 'lost'); vaultDigit.textContent = '';
+        const from = rot, to = rot - (((rot % 360) + 360) % 360), mine = round;
+        await tween(dur(600), (t) => { if (mine === round) { rot = from + (to - from) * t; apply(); } }); // a new round takes over the dial
+      }, dur(450));
+    };
     return {
       pick(p) {
         nums.forEach((n, d) => {
@@ -80,8 +92,10 @@ export default {
         });
       },
       wait() {
+        clearTimeout(back); round++;
         quiet();
         wrap.classList.remove('open', 'won', 'lost');
+        vaultDigit.textContent = '';
         nums.forEach((n) => n.classList.remove('landed'));
         wrap.classList.add('ready');
         // Safe-cracker's turn: the dial sweeps one way, then the other, listening for the click, while Deriv settles.
@@ -101,8 +115,9 @@ export default {
         sfx('creak');
         wrap.classList.add('open', r.status);
         await sleep(dur(650));
+        clearTimeout(back); back = setTimeout(goBack, dur(2600));
       },
-      stop() { quiet(); wrap.classList.remove('ready'); },
+      stop() { quiet(); clearTimeout(back); wrap.classList.remove('ready'); },
     };
   },
 };

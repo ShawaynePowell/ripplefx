@@ -827,3 +827,7 @@ hr { border: 0; border-top: 1px solid rgba(233,245,241,.1); }
 .safe.won { box-shadow: inset 0 0 0 2px var(--glow), 0 0 36px rgba(79,240,200,.35); }
 .safe.lost { box-shadow: inset 0 0 0 2px var(--coral), 0 0 28px rgba(255,107,94,.3); }
 @media (prefers-reduced-motion: reduce) { .safe .door { transition: none; } .safe.open.won .sparkle { animation: none; } }
+
+/* After each result the scene goes back to its start: a quick fade covers the swap */
+.pitch-svg, .lane-svg, .frames { transition: opacity .25s; }
+.pitch.resetting .pitch-svg, .alley.resetting .lane-svg, .alley.resetting .frames { opacity: 0; }
