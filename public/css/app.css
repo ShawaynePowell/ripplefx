@@ -249,7 +249,7 @@ body[data-route="table"] .nav { display: none; }
 .d-arm-l { transform-origin: 40px 88px; } .d-fore-l { transform-origin: 36px 122px; }
 .d-arm-r { transform-origin: 80px 88px; } .d-fore-r { transform-origin: 84px 122px; }
 .d-sparks { fill: var(--brass); opacity: 0; transform-origin: 60px 60px; }
-.d-say { position: absolute; left: 50%; bottom: calc(100% - 6px); transform: translate(-30%, 4px); white-space: nowrap; font: 600 11px var(--body); color: var(--abyss); background: var(--foam); padding: 5px 9px; border-radius: 10px 10px 10px 2px; opacity: 0; transition: opacity .2s, transform .2s; pointer-events: none; box-shadow: 0 4px 10px rgba(0,0,0,.3); }
+.d-say { z-index: 3; position: absolute; left: 50%; bottom: calc(100% - 6px); transform: translate(-30%, 4px); white-space: nowrap; font: 600 11px var(--body); color: var(--abyss); background: var(--foam); padding: 5px 9px; border-radius: 10px 10px 10px 2px; opacity: 0; transition: opacity .2s, transform .2s; pointer-events: none; box-shadow: 0 4px 10px rgba(0,0,0,.3); }
 .d-say:not(:empty) { opacity: 1; transform: translate(-30%, -2px); }
 .dealer[data-mood="won"] .d-say { background: var(--glow); }
 .dealer[data-mood="lost"] .d-say { background: var(--muted); }
@@ -771,3 +771,16 @@ hr { border: 0; border-top: 1px solid rgba(233,245,241,.1); }
 @keyframes d-walk-out { to { opacity: 0; transform: translateX(-36px); } }
 @keyframes d-walk-in { from { opacity: 0; transform: translateX(36px); } }
 @media (prefers-reduced-motion: reduce) { .dealer::before, .d-conf, .d-cloud i { animation: none; } }
+
+/* Elena turns side-on toward the wheel while it spins, flicks it, then turns back to react */
+.d-side { display: none; }
+.dealer[data-dealer="elena"][data-mood="spin"] .d-front, .dealer[data-dealer="elena"][data-mood="hold"] .d-front { display: none; }
+.dealer[data-dealer="elena"][data-mood="spin"] .d-side, .dealer[data-dealer="elena"][data-mood="hold"] .d-side { display: inline; }
+.dealer[data-dealer="elena"][data-mood="spin"] .d-side { animation: d-turn .28s ease-out; transform-origin: 62px 230px; }
+.dealer[data-dealer="elena"][data-mood="spin"] .s-arm { animation: s-flick .85s .15s cubic-bezier(.3,.7,.3,1) forwards; }
+.dealer[data-dealer="elena"][data-mood="hold"] .s-arm { transform: rotate(-52deg); }
+.dealer[data-dealer="elena"][data-mood="hold"] .s-head { transform: rotate(4deg); }
+.s-arm { transform-origin: 63px 86px; transition: transform .3s; }
+.s-head { transform-origin: 62px 70px; transition: transform .4s; }
+@keyframes d-turn { from { transform: scaleX(.2); } }
+@keyframes s-flick { 0% { transform: rotate(0); } 35% { transform: rotate(-115deg); } 65% { transform: rotate(-40deg); } 100% { transform: rotate(-52deg); } }
