@@ -64,7 +64,7 @@ export default {
     const hubDigit = h('b', {}, '–');
     const hubNote = h('small', {}, 'exit digit');
     const wrap = h('div', { class: 'wheel-wrap' }, h('div', { class: 'pointer' }), svg, h('div', { class: 'hub' }, hubDigit, hubNote));
-    const host = dealer(); // Marcus or Elena, picked at random
+    const host = dealer(); // Marcus or Simone, picked at random
     // Shift change: after 6–12 spins the other dealer takes over (once the reaction has played out).
     const nextShift = () => 6 + Math.floor(Math.random() * 7);
     let spins = 0, shiftAt = nextShift(), shiftTimer = 0;

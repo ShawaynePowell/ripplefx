@@ -1,11 +1,11 @@
-// The croupiers who stand beside Riptide's wheel: Marcus and Elena. Decoration only: they flick the wheel when
+// The croupiers who stand beside Riptide's wheel: Marcus and Simone. Decoration only: they flick the wheel when
 // you spin and react only after Deriv's contract has settled (won / lost come from the settled result, never guessed).
 // One of them is picked at random when the table opens, and they hand over to each other every few spins.
 import { h, reducedMotion } from '../fx.js';
 
 const DEALERS = [
   { id: 'marcus', name: 'Marcus', skin: ['#D39A70', '#B77A50', '#8E5634'], arm: ['#C58B60', '#94593A'], ear: '#A86A43', shade: '#7A4428', hair: ['#3B2416', '#140A05'] },
-  { id: 'elena', name: 'Elena', skin: ['#E3AE86', '#C68C63', '#946040'], arm: ['#D49E76', '#A87250'], ear: '#BA805B', shade: '#7E4A2E', hair: ['#3E2216', '#120705'] },
+  { id: 'simone', name: 'Simone', skin: ['#9C6642', '#7D4E30', '#56331F'], arm: ['#8C5A3A', '#5E3A23'], ear: '#6F4429', shade: '#3B2214', lite: '#C79068', sheen: '#7A5A4A', hair: ['#1E120D', '#070302'] },
 ];
 
 // The parts both share: arms (rigged at shoulder and elbow), bow tie, eyes, sparkles.
@@ -35,8 +35,8 @@ const bow = (P) => `
     <rect x="57.6" y="83.6" width="4.8" height="4.8" rx="1.4" fill="#C9473C"/>`;
 const eyes = (lash) => `
       <g class="d-eyes">
-        <ellipse cx="52.5" cy="44.5" rx="3.6" ry="${lash ? 2.9 : 2.5}" fill="#FFF8EE"/><ellipse cx="67.5" cy="44.5" rx="3.6" ry="${lash ? 2.9 : 2.5}" fill="#FFF8EE"/>
-        <g class="d-iris"><circle cx="53" cy="44.6" r="1.9" fill="#3A200F"/><circle cx="68" cy="44.6" r="1.9" fill="#3A200F"/>
+        <ellipse cx="52.5" cy="44.5" rx="3.6" ry="${lash ? 2.4 : 2.5}" fill="#FFF8EE"/><ellipse cx="67.5" cy="44.5" rx="3.6" ry="${lash ? 2.4 : 2.5}" fill="#FFF8EE"/>
+        <g class="d-iris"><circle cx="53" cy="44.6" r="${lash ? 2.2 : 1.9}" fill="#3A200F"/><circle cx="68" cy="44.6" r="${lash ? 2.2 : 1.9}" fill="#3A200F"/>
           <circle cx="53.6" cy="44" r=".6" fill="#FFF"/><circle cx="68.6" cy="44" r=".6" fill="#FFF"/></g>
         ${lash
     ? '<path d="M48.7 43.4 Q52.5 40.2 56.3 43 M63.7 43 Q67.5 40.2 71.3 43.4" class="d-lash"/><path d="M48.7 43.4 l-1.7 -1.1 M71.3 43.4 l1.7 -1.1" class="d-lash"/>'
@@ -96,25 +96,39 @@ function marcus(P, d) {
     </g>`;
 }
 
-// Elena: warm caramel skin, a full head of curls, an hourglass line in the fitted waistcoat and pencil skirt.
-// While the wheel spins she turns side-on toward it (the d-side drawing) and flicks it; she turns back to react.
-const CURLS_BACK = [[37, 40, 6], [35, 52, 6], [37, 64, 6], [40, 75, 5], [83, 40, 6], [85, 52, 6], [83, 64, 6], [80, 75, 5], [43, 23, 6], [51, 16, 6.5], [61, 13.5, 6.5], [71, 16, 6.5], [79, 24, 6]];
-const CURLS_FRONT = [[47.5, 31, 4.6], [54.5, 26.5, 4.8], [62.5, 25.5, 4.8], [70, 28, 4.6], [75.5, 34, 4]];
-const SIDE_CURLS_BACK = [[44, 26, 7], [41, 37, 7], [42, 48, 7], [45, 58, 6.5], [50, 65, 5.5], [50, 18, 6.5], [58.5, 14.5, 6.5], [67, 15, 6], [73.5, 21, 5]];
-const SIDE_CURLS_FRONT = [[73.5, 29, 3.6], [70, 25.5, 3.8], [65, 24, 3.6]];
-const dots = (pts) => pts.map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}"/>`).join('');
+// Simone: Caribbean, deep brown skin with soft highlights, sleek straight hair parted in the middle and falling
+// down her back, a curvy figure in the fitted waistcoat and pencil skirt. While the wheel spins she turns side-on
+// toward it (the d-side drawing) and flicks it; she turns back to the front to react.
+function simoneFace(P, d) {
+  return `
+      <path d="M44 44 Q44 25 60 24 Q76 25 76 44 L76 51 Q74.5 63 60 69 Q45.5 63 44 51 Z" fill="url(#${P}skin)"/>
+      <path d="M45 52 Q47 62 60 68.6 Q73 62 75 52 Q72 62 60 66.6 Q48 62 45 52 Z" fill="${d.shade}" opacity=".3"/>
+      <ellipse cx="60" cy="32.5" rx="9" ry="4" fill="${d.lite}" opacity=".13"/>
+      <ellipse cx="50.4" cy="51" rx="4.6" ry="2.8" fill="${d.lite}" opacity=".14"/><ellipse cx="69.6" cy="51" rx="4.6" ry="2.8" fill="${d.lite}" opacity=".14"/>
+      <g class="d-brows"><path d="M48 38.6 Q51.6 35.4 56.2 37 Q52 36.6 48 38.6 Z" class="s-brow"/><path d="M63.8 37 Q68.4 35.4 72 38.6 Q68 36.6 63.8 37 Z" class="s-brow"/></g>
+      ${eyes(true)}
+      <path d="M50 47.4 Q52.5 48.4 55 47.4 M65 47.4 Q67.5 48.4 70 47.4" fill="none" stroke="${d.shade}" stroke-width=".7" opacity=".55" stroke-linecap="round"/>
+      <path d="M60 44 L60 51.5" stroke="${d.lite}" stroke-width="1.1" opacity=".45" stroke-linecap="round"/>
+      <path d="M57.4 51.2 Q56 54 57.2 55.2 Q58.6 56 60 55.4 Q61.4 56 62.8 55.2 Q64 54 62.6 51.2" fill="none" stroke="${d.shade}" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+      <ellipse cx="58.2" cy="54.8" rx=".9" ry=".55" fill="${d.shade}"/><ellipse cx="61.8" cy="54.8" rx=".9" ry=".55" fill="${d.shade}"/>
+      <g class="d-mouth m-idle f-lips"><path d="M54.8 59.6 Q57.6 57.9 60 59 Q62.4 57.9 65.2 59.6 Q60 60.7 54.8 59.6 Z" fill="#5E2426"/><path d="M55.2 59.8 Q60 64.6 64.8 59.8 Q60 61.1 55.2 59.8 Z" fill="#84363A"/><ellipse cx="60" cy="61.8" rx="1.7" ry=".5" fill="#FFF" opacity=".28"/></g>
+      <ellipse cx="60" cy="61" rx="2.3" ry="2.9" class="d-mouth m-spin"/>
+      <g class="d-mouth m-won"><path d="M53.5 58.5 Q60 67.5 66.5 58.5 Z" fill="#3E1416" stroke="#84363A" stroke-width="1.5" stroke-linejoin="round"/><path d="M54.6 59.1 L65.4 59.1 L64.5 60.8 L55.5 60.8 Z" fill="#FFF8EE"/></g>
+      <path d="M55.6 62.4 Q60 59.8 64.4 62.4" class="d-mouth m-lost f-lips-line"/>`;
+}
 
-function elena(P, d) {
+function simone(P, d) {
   return `<g class="d-front">
+    <path d="M38 42 Q36 15 60 13 Q84 15 82 42 L84 134 Q80 141 72 138 L71 82 L49 82 L48 138 Q40 141 36 134 Z" fill="url(#${P}hair)"/>
+    
     <path d="M47 184 L56 184 L55 222 L49 222 Z" fill="url(#${P}arm)"/><path d="M64 184 L73 184 L71 222 L65 222 Z" fill="url(#${P}arm)"/>
-    <path d="M47 184 L56 184 L55 222 L49 222 Z M64 184 L73 184 L71 222 L65 222 Z" fill="#1B0E0B" opacity=".3"/>
     <path d="M47 221 L56 221 Q58 224 57 228 L42 229 Q40 229 41.5 226.5 Z" class="d-shoe"/><path d="M45 228 L46 234" stroke="#050D0E" stroke-width="2" stroke-linecap="round"/>
     <path d="M65 221 L73 221 Q79 223 81 227 Q81 229 79 229 L64 228 Q63 224 65 221 Z" class="d-shoe"/><path d="M75 228 L76 234" stroke="#050D0E" stroke-width="2" stroke-linecap="round"/>
-    <path d="M41 142 L79 142 Q82 162 79 186 Q60 189 41 186 Q38 162 41 142 Z" fill="url(#${P}trouser)"/>
+    <path d="M39.5 142 L80.5 142 Q85 160 79.5 186 Q60 189 40.5 186 Q35 160 39.5 142 Z" fill="url(#${P}trouser)"/>
     <path d="M60 150 L60 188" stroke="#020708" stroke-width="1" opacity=".5"/>
     ${armL(P)}
-    <path d="M43 84 Q60 79 77 84 Q80 98 75 114 Q73 120 76 130 Q80 138 80 146 L40 146 Q40 138 44 130 Q47 120 45 114 Q40 98 43 84 Z" fill="url(#${P}shirt)"/>
-    <path d="M43 84 Q47 82 52 81 L60 108 L68 81 Q73 82 77 84 Q80 98 75 114 Q73 120 76 130 Q80 138 79 144 Q78 148 72 148 L48 148 Q42 148 41 144 Q40 138 44 130 Q47 120 45 114 Q40 98 43 84 Z" fill="url(#${P}vest)"/>
+    <path d="M43 84 Q60 79 77 84 Q80 98 75 114 Q73 120 76.5 130 Q81 138 80.5 146 L39.5 146 Q39 138 43.5 130 Q47 120 45 114 Q40 98 43 84 Z" fill="url(#${P}shirt)"/>
+    <path d="M43 84 Q47 82 52 81 L60 108 L68 81 Q73 82 77 84 Q80 98 75 114 Q73 120 76.5 130 Q81 138 80 144 Q79 148 72 148 L48 148 Q41 148 40 144 Q39 138 43.5 130 Q47 120 45 114 Q40 98 43 84 Z" fill="url(#${P}vest)"/>
     <path d="M52 81 L60 108 L68 81" fill="none" stroke="#F2B84B" stroke-width="1" opacity=".6"/>
     <path d="M46 116 Q60 121 74 116" fill="none" stroke="#F2B84B" stroke-width=".8" opacity=".35"/>
     <path d="M60 108 L60 148" stroke="#030A0B" stroke-width="1.2"/>
@@ -123,48 +137,43 @@ function elena(P, d) {
     ${bow(P)}
     ${armR(P)}
     <g class="d-head">
-      <g fill="url(#${P}hair)"><path d="M36 46 Q30 20 60 14 Q90 20 84 46 Q88 62 82 76 Q76 82 70 78 L71 54 L49 54 L50 78 Q44 82 38 76 Q32 62 36 46 Z"/>${dots(CURLS_BACK)}</g>
       <path d="M55 62 L65 62 L65 79 Q60 81 55 79 Z" fill="url(#${P}arm)"/>
-      <path d="M55 70 Q60 73 65 70 L65 74 Q60 76 55 74 Z" fill="${d.shade}" opacity=".4"/>
-      <ellipse cx="43.4" cy="48.5" rx="3" ry="4.6" fill="${d.ear}"/><ellipse cx="76.6" cy="48.5" rx="3" ry="4.6" fill="${d.ear}"/>
-      <circle cx="43.6" cy="55" r="2" fill="none" stroke="url(#${P}gold)" stroke-width="1.1"/><circle cx="76.4" cy="55" r="2" fill="none" stroke="url(#${P}gold)" stroke-width="1.1"/>
-      <path d="M44 44 Q44 25 60 24 Q76 25 76 44 L76 51 Q74 64 60 69 Q46 64 44 51 Z" fill="url(#${P}skin)"/>
-      <path d="M49 61 Q60 70 71 61 Q66 67 60 69 Q54 67 49 61 Z" fill="${d.shade}" opacity=".22"/>
-      <g fill="url(#${P}hair)">${dots(CURLS_FRONT)}</g>
-      <g class="d-brows"><path d="M48.5 38 Q52 34.6 56 36.6" class="d-brow d-brow-f"/><path d="M64 36.6 Q68 34.6 71.5 38" class="d-brow d-brow-f"/></g>
-      ${eyes(true)}
-      <path d="M60 46 Q59 51.5 58 53.5 Q59.6 54.6 61.8 54" fill="none" stroke="${d.shade}" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
-      <ellipse cx="49" cy="55" rx="3.8" ry="2.2" fill="#E0706A" opacity=".28"/><ellipse cx="71" cy="55" rx="3.8" ry="2.2" fill="#E0706A" opacity=".28"/>
-      <path d="M55.5 60 Q57.8 58.8 60 59.6 Q62.2 58.8 64.5 60 Q60 63.8 55.5 60 Z" class="d-mouth m-idle f-lips"/>
-      <ellipse cx="60" cy="61" rx="2.3" ry="2.9" class="d-mouth m-spin"/>
-      <g class="d-mouth m-won"><path d="M53.5 58.5 Q60 67.5 66.5 58.5 Z" fill="#5A1E24" stroke="#B4384A" stroke-width="1.4" stroke-linejoin="round"/><path d="M54.6 59.1 L65.4 59.1 L64.5 60.7 L55.5 60.7 Z" fill="#FFF8EE"/></g>
-      <path d="M55.8 62.3 Q60 59.8 64.2 62.3" class="d-mouth m-lost f-lips-line"/>
+      <path d="M55 70 Q60 73 65 70 L65 74 Q60 76 55 74 Z" fill="${d.shade}" opacity=".45"/>
+      <ellipse cx="43.6" cy="48.5" rx="2.8" ry="4.4" fill="${d.ear}"/><ellipse cx="76.4" cy="48.5" rx="2.8" ry="4.4" fill="${d.ear}"/>
+      <circle cx="43.6" cy="55.2" r="2.1" fill="none" stroke="url(#${P}gold)" stroke-width="1.1"/><circle cx="76.4" cy="55.2" r="2.1" fill="none" stroke="url(#${P}gold)" stroke-width="1.1"/>
+      ${simoneFace(P, d)}
+      <path d="M42 52 Q39.5 20 60 17.5 Q80.5 20 78 52 L78.5 74 Q75 76 72.6 72 L73 42 Q71.5 28 60 27 Q48.5 28 47 42 L47.4 72 Q45 76 41.5 74 Z" fill="url(#${P}hair)"/>
+      <path d="M60 17.6 L60 27" stroke="#0A0403" stroke-width="1.2" stroke-linecap="round"/>
+      <path d="M50 22.6 Q54.6 19.8 58.6 20.6 M61.4 20.6 Q65.4 19.8 70 22.6" fill="none" stroke="${d.sheen}" stroke-width="1.6" opacity=".35" stroke-linecap="round"/>
     </g>
   </g>
   <g class="d-side">
     <path d="M55 86 Q51 90 51 100 L52 120 L57 120 L58 96 Z" fill="url(#${P}shirt)" opacity=".75"/>
     <path d="M53 186 L59 186 L57.5 222 L53.5 222 Z" fill="url(#${P}arm)"/><path d="M60 186 L66 186 L66 222 L61.5 222 Z" fill="url(#${P}arm)"/>
-    <path d="M53 186 L59 186 L57.5 222 L53.5 222 Z M60 186 L66 186 L66 222 L61.5 222 Z" fill="#1B0E0B" opacity=".3"/>
     <path d="M53 220 L58 220 Q63 222 66 227.5 Q66 229 64 229 L53 228.5 Z" class="d-shoe"/><path d="M54 228.5 L54.5 234" stroke="#050D0E" stroke-width="2" stroke-linecap="round"/>
     <path d="M61 220 L66.5 220 Q72 222 75.5 227.5 Q75.5 229 73.5 229 L61 228.5 Z" class="d-shoe"/><path d="M62 228.5 L62.5 234" stroke="#050D0E" stroke-width="2" stroke-linecap="round"/>
-    <path d="M47.5 138 L75 138 Q77 160 71.5 186 L52 186 Q46 160 47.5 138 Z" fill="url(#${P}trouser)"/>
-    <path d="M55 79 Q50 84 51 96 Q52 108 55.5 116 Q48 128 47.5 140 L75 140 Q76 128 68.5 117 Q70 110 73 104 Q77 96 74 87 Q70 80 61 78 Z" fill="url(#${P}shirt)"/>
-    <path d="M55 80 Q50 84 51 96 Q52 108 55.5 116 Q48 128 47.5 140 L75 140 Q76 128 68.5 117 Q70 110 73 104 Q76.5 96 74 89 L69 82 Q62 79 55 80 Z" fill="url(#${P}vest)"/>
+    <path d="M47 134 L75 134 Q77.5 158 71.5 186 L53 186 Q46.5 175 43.6 160 Q41.4 146 47 134 Z" fill="url(#${P}trouser)"/>
+    <path d="M45 146 Q43.6 156 46 166" fill="none" stroke="#2A4446" stroke-width="1.1" opacity=".55" stroke-linecap="round"/>
+    <path d="M55 79 Q50 84 51 96 Q52 108 56 116 Q49.5 125 47 136 L75 136 Q76 128 68.5 117 Q70 110 73 104 Q77 96 74 87 Q70 80 61 78 Z" fill="url(#${P}shirt)"/>
+    <path d="M55 80 Q50 84 51 96 Q52 108 56 116 Q49.5 125 47 136 L75 136 Q76 128 68.5 117 Q70 110 73 104 Q76.5 96 74 89 L69 82 Q62 79 55 80 Z" fill="url(#${P}vest)"/>
     <path d="M69 82 L73.5 99 Q71 110 68.5 117" fill="none" stroke="#F2B84B" stroke-width="1" opacity=".55"/>
     <circle cx="70.6" cy="108" r="1.4" fill="url(#${P}gold)"/><circle cx="68.4" cy="118" r="1.4" fill="url(#${P}gold)"/><circle cx="71.6" cy="128" r="1.4" fill="url(#${P}gold)"/>
     <path d="M59 58 L66 58 L67 76 Q62 79 58 76 Z" fill="url(#${P}arm)"/>
+    <path d="M50 44 Q44 30 50 20 Q58 13 68 16 Q76 19 75 30 Q70 25 62 26 Q57 31 57 40 L56.4 62 Q54 92 55.6 130 Q50 134 44.6 130 Q43.4 94 45.6 62 Q46 52 50 44 Z" fill="url(#${P}hair)"/>
+    <path d="M48.4 60 Q47 92 48 126" fill="none" stroke="${d.sheen}" stroke-width="1.4" opacity=".25" stroke-linecap="round"/>
     <path d="M66 79 L72 76.5 Q73 79.5 72 82.5 Z" fill="url(#${P}bow)"/><path d="M66 79 L62 76 Q61 79 62 82 Z" fill="url(#${P}bow)" opacity=".8"/>
     <g class="s-head">
-      <g fill="url(#${P}hair)"><path d="M50 44 Q42 36 46 24 Q52 14 64 15 Q75 17 75 30 Q70 25 62 26 Q57 31 57 40 Q56 50 58 58 Q52 64 46 60 Q42 54 50 44 Z"/>${dots(SIDE_CURLS_BACK)}</g>
-      <path d="M52 30 Q54 22 63 22 Q72 23 74 33 L75 39 Q75 41 76.6 44 Q77.2 46 75.2 46.6 L75 48 Q76 49.5 74.6 50.6 Q75.4 52 74 53.6 Q73 58 68 61 Q63 63 59 61 Q53 58 52 50 Q50.5 40 52 30 Z" fill="url(#${P}skin)"/>
-      <ellipse cx="58.5" cy="45" rx="2.6" ry="4" fill="${d.ear}"/>
-      <circle cx="58.6" cy="51.6" r="1.8" fill="none" stroke="url(#${P}gold)" stroke-width="1"/>
-      <path d="M66 37.6 Q69.5 35.6 73 37.4" class="d-brow d-brow-f"/>
-      <path d="M67 41.6 Q69.6 40 72.2 41.7 Q69.6 43.1 67 41.6 Z" fill="#FFF8EE"/><circle cx="70.4" cy="41.7" r="1.25" fill="#3A200F"/>
-      <path d="M66.6 41.2 Q69.6 39.3 72.6 41.3 l1.2 -.9" class="d-lash"/>
-      <ellipse cx="69.5" cy="48.5" rx="3" ry="1.8" fill="#E0706A" opacity=".28"/>
-      <path d="M73.4 48.2 Q75.6 48.4 75.3 49.3 Q74.8 50.6 73.3 50.4 Z" fill="#B4384A"/>
-      <g fill="url(#${P}hair)">${dots(SIDE_CURLS_FRONT)}</g>
+      <path d="M52 30 Q54 22 63 22 Q72 23 74 33 L75 39 Q75 41 76.8 44.4 Q77.4 46.4 75.2 46.8 L75.2 47.8 Q76.6 48.6 76 49.8 Q75 50.4 75.4 51.2 Q75.6 52.6 74 53.8 Q73 58 68 61 Q63 63 59 61 Q53 58 52 50 Q50.5 40 52 30 Z" fill="url(#${P}skin)"/>
+      <path d="M66 59.6 Q71 58 73.6 54 Q72 59 68 61 Z" fill="${d.shade}" opacity=".35"/>
+      <ellipse cx="69.4" cy="47.6" rx="3.6" ry="2.2" fill="${d.lite}" opacity=".15"/>
+      <path d="M74.6 36 L76 43" stroke="${d.lite}" stroke-width="1" opacity=".4" stroke-linecap="round"/>
+      <path d="M66 37.4 Q69.6 35.2 73.2 37.2 Q69.6 36.4 66 37.4 Z" class="s-brow"/>
+      <path d="M67 41.6 Q69.6 40 72.2 41.7 Q69.6 43.1 67 41.6 Z" fill="#FFF8EE"/><circle cx="70.4" cy="41.7" r="1.25" fill="#2A1508"/>
+      <path d="M66.6 41.2 Q69.6 39.3 72.6 41.3 l1.3 -.9" class="d-lash"/>
+      <path d="M73.6 47.4 Q76.2 47.6 75.9 48.8 Q74.8 49.3 73.4 49 Z" fill="#5E2426"/><path d="M73.4 49.2 Q75.6 49.6 75.4 50.5 Q74.6 51.6 73.2 51.2 Z" fill="#84363A"/>
+      <path d="M52 50 Q50 32 56 24 Q62 19 70 20 Q75 22 75 28 Q69 24 62 26.6 Q56.6 31 56.4 42 Q56.2 50 57 56 Q54 56 52 50 Z" fill="url(#${P}hair)"/>
+      <path d="M58 24 Q64 21.4 70 22.6" fill="none" stroke="${d.sheen}" stroke-width="1.2" opacity=".35" stroke-linecap="round"/>
+      <circle cx="57.4" cy="52.4" r="1.9" fill="none" stroke="url(#${P}gold)" stroke-width="1"/>
     </g>
     <g class="s-arm">
       <path d="M59 83 Q66 81 67.5 89 L67.2 116 L60 116 L58.6 91 Z" fill="url(#${P}shirt)"/>
@@ -176,7 +185,7 @@ function elena(P, d) {
   </g>`;
 }
 
-const ART = { marcus, elena };
+const ART = { marcus, simone };
 const figure = (d) => {
   const P = `dl-${d.id}-`; // gradient ids per dealer, so both can be on the page during a hand-over
   return `<svg viewBox="0 0 120 240" class="dealer-svg" aria-hidden="true">${defs(P, d)}
