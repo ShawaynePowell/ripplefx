@@ -123,7 +123,7 @@ body[data-route="table"] .nav { display: none; }
 .emblem .a { fill: #1A4246; } .emblem .b { fill: var(--brass); } .emblem .rim { fill: none; stroke: var(--brass); stroke-width: 3; } .emblem .hubc { fill: var(--abyss); stroke: var(--brass); stroke-width: 2; } .emblem .ptr { fill: var(--foam); }
 .em-spin { animation: lazyspin 18s linear infinite; transform-origin: 0 0; }
 @keyframes lazyspin { to { transform: rotate(360deg); } }
-.emblem .pg { fill: url(#lk-pearl); } .emblem .pw { fill: none; stroke: #C98A1E; stroke-width: 3; stroke-linecap: round; } .emblem .egg { fill: url(#lk-gold); } .emblem .egg2 { fill: url(#lk-gold-dim); } .emblem .crk { fill: none; stroke: var(--abyss); stroke-width: 3; stroke-linejoin: round; }
+.emblem .pg { fill: url(#lk-pearl); } .emblem .em-horse .h-body, .emblem .em-horse .h-leg { fill: url(#lk-gold); } .emblem .em-horse .h-far { fill: #9A6A12; } .emblem .em-horse .h-tail { fill: #9A6A12; } .emblem .em-horse .h-mane { stroke: #9A6A12; stroke-width: 2; } .emblem .fin { stroke: #E9F5F1; stroke-width: 4; stroke-dasharray: 4 4; } .emblem .pw { fill: none; stroke: #C98A1E; stroke-width: 3; stroke-linecap: round; } .emblem .egg { fill: url(#lk-gold); } .emblem .egg2 { fill: url(#lk-gold-dim); } .emblem .crk { fill: none; stroke: var(--abyss); stroke-width: 3; stroke-linejoin: round; }
 .em-bob { animation: bob 3s ease-in-out infinite; transform-origin: 34px 86px; transform-box: view-box; } .em-bob2 { animation: bob 3s .4s ease-in-out infinite; transform-origin: 70px 80px; transform-box: view-box; }
 @keyframes bob { 50% { transform: rotate(-5deg); } }
 .emblem .cn { fill: var(--glow); } .emblem .cn2 { fill: none; stroke: rgba(6,20,23,.35); stroke-width: 2; } .emblem .ct { font: 700 18px var(--display); fill: var(--abyss); text-anchor: middle; }
@@ -754,30 +754,35 @@ hr { border: 0; border-top: 1px solid rgba(233,245,241,.1); }
 .dealer-svg .s-brow { fill: #120806; stroke: none; }
 
 
-/* ---------- Aurelia: a golden ball drops down the pegs into the pocket of Deriv's exit digit ---------- */
-.board { position: relative; width: min(100% - 32px, 340px); padding: 12px 12px 10px; border-radius: var(--r-lg);
-  background: radial-gradient(70% 60% at 50% 30%, rgba(242,184,75,.12), transparent 70%), radial-gradient(ellipse at 50% 120%, #0F3034, #08191C 75%);
+/* ---------- Ripple Furlong: ten horses race; Deriv's exit digit crosses the line first ---------- */
+.course { position: relative; margin-top: 30px; width: min(100% - 24px, 380px); padding: 10px 10px 8px; border-radius: var(--r-lg); overflow: hidden;
+  background: repeating-linear-gradient(90deg, rgba(255,255,255,.025) 0 18px, transparent 18px 36px), radial-gradient(ellipse at 50% 120%, #145A3E, #0B2B22 75%);
   box-shadow: inset 0 0 0 1px rgba(242,184,75,.25), inset 0 -20px 40px rgba(0,0,0,.35); }
-.board-in { position: relative; }
-.board-svg { display: block; width: 100%; height: auto; overflow: visible; }
-.board .chute { fill: rgba(242,184,75,.16); stroke: rgba(242,184,75,.5); stroke-width: 1; }
-.board .peg { fill: url(#lk-pearl); filter: drop-shadow(0 1px 1px rgba(0,0,0,.5)); transform-box: fill-box; transform-origin: center; }
-.board .peg.hit { animation: peg-hit .35s ease-out; }
-@keyframes peg-hit { 0% { fill: #FFE9B0; transform: scale(1.9); filter: drop-shadow(0 0 4px #F2B84B); } 100% { transform: scale(1); } }
-.board .walls rect { fill: rgba(242,184,75,.45); }
-.drop-ball { position: absolute; width: 5.6%; aspect-ratio: 1; margin: 0; border-radius: 50%; pointer-events: none; z-index: 2;
-  translate: -50% -50%; background: radial-gradient(circle at 35% 30%, #FFF6D6, #F2B84B 45%, #9A6A12 100%);
-  box-shadow: 0 2px 4px rgba(0,0,0,.5), 0 0 10px rgba(242,184,75,.55); }
-.drop-ball.ready { animation: ball-ready .3s ease-in-out infinite alternate; }
-@keyframes ball-ready { from { transform: translateX(-2px) rotate(-20deg); } to { transform: translateX(2px) rotate(20deg); } }
-.drop-ball.in.won { box-shadow: 0 0 0 3px rgba(79,240,200,.55), 0 0 18px rgba(79,240,200,.9); }
-.drop-ball.in.lost { box-shadow: 0 0 0 3px rgba(255,107,94,.45), 0 0 14px rgba(255,107,94,.7); }
-.pockets { display: grid; grid-template-columns: repeat(10, 1fr); margin-top: 4px; }
-.pocket { padding: 6px 0 5px; margin: 0 1px; border-radius: 0 0 8px 8px; font: 900 15px var(--display); color: #FFE9B0; background: rgba(0,0,0,.25); transition: background .2s, color .2s, transform .25s, opacity .3s; }
-.pocket.winning { box-shadow: inset 0 -3px 0 rgba(79,240,200,.55); }
-.pocket.picked { background: linear-gradient(#F2B84B, #C98A1E); color: var(--abyss); }
-.board.done .pocket:not(.landed) { opacity: .4; }
-.pocket.landed { transform: scale(1.18); z-index: 1; }
-.pocket.landed.won { background: linear-gradient(#7BF5D6, #2FC6A0); color: var(--abyss); box-shadow: 0 0 16px rgba(79,240,200,.8); }
-.pocket.landed.lost { background: linear-gradient(#FF8A7E, #D9493C); color: #fff; box-shadow: 0 0 14px rgba(255,107,94,.7); }
-@media (prefers-reduced-motion: reduce) { .drop-ball.ready, .board .peg.hit { animation: none; } }
+.course.running { background-position: 0 0; animation: turf .5s linear infinite; }
+@keyframes turf { to { background-position: -36px 0, 0 0; } }
+.fl-lanes { display: grid; gap: 3px; }
+.lane { display: grid; grid-template-columns: 24px 1fr; align-items: center; gap: 6px; padding: 0; height: 24px; background: transparent; border: 0; border-radius: 7px; transition: opacity .3s, background .2s; }
+.lane .gate { display: grid; place-items: center; height: 22px; border-radius: 6px; font: 900 13px var(--display); color: var(--abyss); background: var(--silk); box-shadow: inset 0 -2px 0 rgba(0,0,0,.25); }
+.lane .track { position: relative; height: 100%; border-bottom: 1px dashed rgba(233,245,241,.12); margin-right: 14px; }
+.lane.picked { background: rgba(242,184,75,.16); box-shadow: inset 0 0 0 1px rgba(242,184,75,.7); }
+.lane.winning .track { border-bottom-color: rgba(79,240,200,.35); }
+.horse { position: absolute; bottom: 0; left: calc(var(--p, 0) * (100% - 36px)); width: 40px; height: 24px; will-change: left; }
+.horse svg { width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 2px 1.5px rgba(0,0,0,.45)); }
+.horse .h-body, .horse .h-tail { fill: #8A5A36; } .horse .h-leg { fill: #6B4226; } .horse .h-far { fill: #4C2E1A; }
+.horse .h-mane { stroke: #2A160B; stroke-width: 2; stroke-linecap: round; } .horse .h-tail { fill: #2A160B; }
+.horse .lg { transform-box: fill-box; transform-origin: 50% 0; }
+.course.running .horse svg { animation: gallop .28s ease-in-out infinite alternate; animation-delay: var(--gait); }
+.course.running .lg-f1, .course.running .lg-b2 { animation: leg .28s ease-in-out infinite alternate; animation-delay: var(--gait); }
+.course.running .lg-f2, .course.running .lg-b1 { animation: leg .28s ease-in-out infinite alternate-reverse; animation-delay: var(--gait); }
+@keyframes gallop { from { transform: translateY(0) rotate(-2deg); } to { transform: translateY(-2.5px) rotate(2deg); } }
+@keyframes leg { from { transform: rotate(-38deg); } to { transform: rotate(38deg); } }
+.finish { position: absolute; top: 8px; bottom: 8px; right: 22px; width: 6px; background: repeating-linear-gradient(#E9F5F1 0 6px, #071416 6px 12px); opacity: .85; }
+.photo { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; }
+.photo.go { animation: photo .45s ease-out; }
+@keyframes photo { 0% { opacity: .75; } 100% { opacity: 0; } }
+.course.done .lane:not(.landed) { opacity: .4; }
+.lane.landed.won { background: rgba(79,240,200,.2); box-shadow: inset 0 0 0 1.5px rgba(79,240,200,.9), 0 0 16px rgba(79,240,200,.45); }
+.lane.landed.lost { background: rgba(255,107,94,.18); box-shadow: inset 0 0 0 1.5px rgba(255,107,94,.85), 0 0 14px rgba(255,107,94,.4); }
+.lane.landed .horse svg { animation: champ .5s cubic-bezier(.3,1.6,.5,1); }
+@keyframes champ { 50% { transform: translateY(-5px) rotate(-12deg); } }
+@media (prefers-reduced-motion: reduce) { .course.running, .course.running .horse svg, .course.running .lg, .photo.go, .lane.landed .horse svg { animation: none; } }

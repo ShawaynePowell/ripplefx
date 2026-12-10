@@ -39,7 +39,7 @@ async function playAndCheck(page, game) {
 test('the lounge shows the live digit, real tick stats and all six bots before sign-in', async ({ page }) => {
   await boot(page);
   await expect(page.locator('.floor .booth')).toHaveCount(6);
-  await expect(page.locator('.booth h3')).toHaveText(['Riptide', 'Aurelia', 'Parity', 'Cascade', 'Crest', 'Bounty']);
+  await expect(page.locator('.booth h3')).toHaveText(['Riptide', 'Ripple Furlong', 'Parity', 'Cascade', 'Crest', 'Bounty']);
   // the pool's digit is the last digit of the latest tick the mock sent
   const [digit, last] = await page.evaluate(() => [document.querySelector('.pool-digit').textContent, window.__mock && window.decima.deriv.ticks['1HZ100V'].at(-1).quote.toFixed(2).slice(-1)]);
   expect(digit).toBe(last);
@@ -97,17 +97,18 @@ test('Riptide (Over/Under wheel) lands on the exit digit', async ({ page }) => {
   await expect(page.locator('.dealer')).toHaveAttribute('data-mood', 'idle', { timeout: 6000 });
 });
 
-test('Aurelia drops the golden ball into the pocket of the exit digit', async ({ page }) => {
+test('Ripple Furlong: the horse of the exit digit wins the race', async ({ page }) => {
   await boot(page);
   await signIn(page);
   await page.goto('/?mock=1#/t/eggs');
   await page.getByRole('radio', { name: 'Matches' }).click();
-  await page.getByRole('radio', { name: 'Your pocket 4' }).click();
+  await page.getByRole('radio', { name: 'Your horse 4' }).click();
   await page.evaluate(() => { window.__mock.cfg.nextDigits = Array(40).fill(4); });
   const r = await playAndCheck(page, 'eggs');
   expect(r.won).toBe(true);
-  await expect(page.locator('.pocket[data-digit="4"]')).toHaveClass(/landed/);
-  await expect(page.locator('.pocket.landed')).toHaveCount(1);
+  await expect(page.locator('.lane[data-digit="4"]')).toHaveClass(/landed/);
+  await expect(page.locator('.lane.landed')).toHaveCount(1);
+  expect(await page.locator('.lane[data-digit="4"] .horse').evaluate((el) => el.style.getPropertyValue('--p'))).toBe('1.0000'); // on the line
 });
 
 test('Parity (coin) shows the losing face honestly', async ({ page }) => {
