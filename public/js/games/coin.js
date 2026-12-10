@@ -1,4 +1,4 @@
-// Parity's penalty shootout → DIGITEVEN / DIGITODD, 1 tick. The goal is split: Even on the left, Odd on the right.
+// Island Kick, a penalty shootout → DIGITEVEN / DIGITODD, 1 tick. The goal is split: Even on the left, Odd on the right.
 // Once Deriv settles, the striker shoots into the half of the exit digit, with that digit on the ball, and the
 // keeper dives the other way. (The id stays 'coin' so saved picks and links keep working.)
 import { h, s, tween, dur, sleep } from '../fx.js';
@@ -29,7 +29,7 @@ const striker = () => `
   <circle cx="0" cy="-65" r="8" class="st-head"/><path d="M-8 -66 Q0 -76 8 -66 L8 -62 Q0 -66 -8 -62 Z" class="st-hair"/>`;
 
 export default {
-  id: 'coin', name: 'Parity', kind: 'Digit Even / Odd', ticks: 1, chance: '50%', short: 'A penalty into the Even or Odd half of the goal', tone: 'plum', verb: 'Shoot',
+  id: 'coin', name: 'Island Kick', kind: 'Digit Even / Odd', ticks: 1, chance: '50%', short: 'A penalty into the Even or Odd half of the goal', tone: 'plum', verb: 'Shoot',
   market: '1HZ50V',
   initial: () => ({ type: 'DIGITEVEN' }),
   spec: (p) => ({ contract_type: p.type, barrier: null, duration: 1 }),

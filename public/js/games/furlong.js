@@ -1,4 +1,4 @@
-// Ripple Furlong → DIGITMATCH / DIGITDIFF, 1 tick. Ten horses, numbered 0–9, race while Deriv settles the trade;
+// Kingston Derby → DIGITMATCH / DIGITDIFF, 1 tick. Ten horses, numbered 0–9, race while Deriv settles the trade;
 // then the horse of Deriv's exit digit surges and crosses the line first. The finish is planned only after the
 // contract settles: the winner is always that digit and every other horse stops short of the line.
 // (The id stays 'eggs' so saved picks, links and settings keep working.)
@@ -31,7 +31,7 @@ export function finishLine(digit, rand = Math.random) {
 }
 
 export default {
-  id: 'eggs', name: 'Ripple Furlong', kind: 'Digit Matches / Differs', ticks: 1, chance: '10% or 90%', short: 'Ten horses race; the last digit wins it', tone: 'mint', verb: 'Race',
+  id: 'eggs', name: 'Kingston Derby', kind: 'Digit Matches / Differs', ticks: 1, chance: '10% or 90%', short: 'Ten horses race; the last digit wins it', tone: 'mint', verb: 'Race',
   market: '1HZ25V',
   initial: () => ({ type: 'DIGITDIFF', barrier: 3 }),
   spec: (p) => ({ contract_type: p.type, barrier: p.barrier, duration: 1 }),

@@ -156,7 +156,7 @@ export function summarise(rounds) {
   return { n, won, lost: n - won, winRate: n ? won / n : 0, staked: r2(staked), net: r2(net), expected: r2(expected) };
 }
 
-// ---- Riptide admin run: which Over/Under pick plays next ----
+// ---- Sunset Spin admin run: which Over/Under pick plays next ----
 // Left out on request: Over 8, Under 9, Under 1, Over 0.
 export const ADMIN_SKIP = [['DIGITOVER', 8], ['DIGITUNDER', 9], ['DIGITUNDER', 1], ['DIGITOVER', 0]];
 const samePick = (a, b) => a.type === b.type && Number(a.barrier) === Number(b.barrier);

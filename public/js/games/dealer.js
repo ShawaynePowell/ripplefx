@@ -1,4 +1,4 @@
-// The croupiers who stand beside Riptide's wheel: Marcus and Simone. Decoration only: they flick the wheel when
+// The croupiers who stand beside Sunset Spin's wheel: Marcus and Simone. Decoration only: they flick the wheel when
 // you spin and react only after Deriv's contract has settled (won / lost come from the settled result, never guessed).
 // One of them is picked at random when the table opens, and they hand over to each other every few spins.
 import { h, reducedMotion } from '../fx.js';

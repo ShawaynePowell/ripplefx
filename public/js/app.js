@@ -239,7 +239,7 @@ function settingsScreen() {
     if (app.realAllowed()) { Store.setRealAllowed(false); app.changed(); route(); app.toast('Real-money play is off.'); return; }
     const ok = h('button', { class: 'danger', type: 'button', onclick: () => { Store.setRealAllowed(true); app.closeSheet(); app.changed(); route(); app.toast('Real-money play is on for this tab.'); } }, 'Turn on real money');
     app.openSheet('Play with real money?', h('div', {},
-      h('p', {}, 'Every RippleFX bot loses a little on average: Deriv keeps from about $1.36 of every $100 on the cheapest digit bets to around $6 on Crest; each table shows its own figure. Wins are luck, not skill, and no bot changes that.'),
+      h('p', {}, 'Every RippleFX bot loses a little on average: Deriv keeps from about $1.36 of every $100 on the cheapest digit bets to around $6 on Trade Winds; each table shows its own figure. Wins are luck, not skill, and no bot changes that.'),
       h('p', {}, 'Only stake money you are fine losing. This switch turns itself off when you close the tab.'),
       ok, h('button', { class: 'ghost', type: 'button', onclick: () => app.closeSheet() }, 'Keep it off')));
   }
@@ -272,19 +272,19 @@ function settingsScreen() {
     sec('Animations', speed),
     sec('Sound', h('div', { class: 'row-line' }, h('div', {}, h('b', {}, 'Table sounds'), h('small', {}, 'Spins, flips, cracks, and a chime when Deriv settles a win.')), soundSwitch)),
     sec('Deriv app', appForm),
-    sec('Admin', h('div', { class: 'row-line' }, h('div', {}, h('b', {}, 'Admin tools'), h('small', {}, 'Shows the Admin button on Riptide: auto-trades until you stop it, two spins per pick. This only hides the button; it is not a lock.')), adminSwitch)),
+    sec('Admin', h('div', { class: 'row-line' }, h('div', {}, h('b', {}, 'Admin tools'), h('small', {}, 'Shows the Admin button on Sunset Spin: auto-trades until you stop it, two spins per pick. This only hides the button; it is not a lock.')), adminSwitch)),
     sec('Honesty', h('p', { class: 'sub' }, 'RippleFX has no simulated or practice-real mode and never invents a result: every animation lands on Deriv\'s settled contract.'), h('a', { class: 'ghost', href: '#/odds' }, 'How the odds work')));
 }
 
 // ---------- odds explainer ----------
 function oddsScreen() {
   const rows = [
-    ['Riptide (wheel)', 'Digit Over / Under', 'Count the winning digits: Over 5 wins on 6, 7, 8, 9, so 40%.'],
-    ['Ripple Furlong (horse race)', 'Digit Matches / Differs', 'Matches wins on 1 digit (10%), Differs on 9 (90%).'],
-    ['Parity (penalty shootout)', 'Digit Even / Odd', '5 digits each: 50%.'],
-    ['Cascade (bowling)', 'Digit Over / Under, 5 ticks', 'Only the exit tick counts, so the same as Riptide.'],
-    ['Crest (balloons)', 'High / Low Ticks, 5 ticks', 'Roughly 1 in 5, a bit more for the first and last tick. We price all five picks and show the fair split.'],
-    ['Bounty (safe)', 'Digit Matches / Differs', 'Matches wins on 1 digit (10%), Differs on 9 (90%).'],
+    ['Sunset Spin (wheel)', 'Digit Over / Under', 'Count the winning digits: Over 5 wins on 6, 7, 8, 9, so 40%.'],
+    ['Kingston Derby (horse race)', 'Digit Matches / Differs', 'Matches wins on 1 digit (10%), Differs on 9 (90%).'],
+    ['Island Kick (penalty shootout)', 'Digit Even / Odd', '5 digits each: 50%.'],
+    ['Reggae Rollers (bowling)', 'Digit Over / Under, 5 ticks', 'Only the exit tick counts, so the same as Sunset Spin.'],
+    ['Trade Winds (balloons)', 'High / Low Ticks, 5 ticks', 'Roughly 1 in 5, a bit more for the first and last tick. We price all five picks and show the fair split.'],
+    ['Pirate’s Vault (safe)', 'Digit Matches / Differs', 'Matches wins on 1 digit (10%), Differs on 9 (90%).'],
   ];
   return h('main', { class: 'screen odds-page' },
     h('a', { class: 'back', href: '#/', 'aria-label': 'Back to tables' }, '‹'),

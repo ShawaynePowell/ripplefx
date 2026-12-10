@@ -1,4 +1,4 @@
-// Crest's balloon race → TICKHIGH / TICKLOW (High/Low Ticks), 5 ticks. Five hot-air balloons, one per tick of
+// Trade Winds, a balloon race → TICKHIGH / TICKLOW (High/Low Ticks), 5 ticks. Five hot-air balloons, one per tick of
 // the contract; each rises to its tick's price. You pick the runner whose tick ends highest (or lowest).
 // Deriv's settled contract decides; the race only shows its ticks. Deriv stops a lost race early.
 import { h, s, tween, dur, easeOutBack, sleep } from '../fx.js';
@@ -19,7 +19,7 @@ const balloon = (k) => `
   <circle cy="-42" r="8.2" class="env-badge"/>`;
 
 export default {
-  id: 'peak', name: 'Crest', kind: 'High / Low Ticks', ticks: 5, chance: 'about 20%', short: 'Five balloons rise, one per real tick; pick the highest (or lowest)', tone: 'sky', verb: 'Launch',
+  id: 'peak', name: 'Trade Winds', kind: 'High / Low Ticks', ticks: 5, chance: 'about 20%', short: 'Five balloons rise, one per real tick; pick the highest (or lowest)', tone: 'sky', verb: 'Launch',
   market: '1HZ100V',
   initial: () => ({ type: 'TICKHIGH', tick: 1 }),
   spec: (p) => ({ contract_type: p.type, selected_tick: p.tick, barrier: null, duration: 5 }),

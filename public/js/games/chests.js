@@ -1,4 +1,4 @@
-// Bounty's safe → DIGITMATCH / DIGITDIFF, 1 tick. A vault dial numbered 0–9 spins while Deriv settles, clicks to
+// Pirate’s Vault, a safe → DIGITMATCH / DIGITDIFF, 1 tick. A vault dial numbered 0–9 spins while Deriv settles, clicks to
 // a stop on Deriv's exit digit, and the door swings open: gold inside on a win, an empty vault on a loss.
 // (The id stays 'chests' so saved picks and links keep working.)
 import { h, s, sleep, dur, tween } from '../fx.js';
@@ -15,7 +15,7 @@ export function dialTurn(from, d, turns = 1) {
 }
 
 export default {
-  id: 'chests', name: 'Bounty', kind: 'Digit Matches / Differs', ticks: 1, chance: '10% or 90%', short: 'A vault dial clicks to the last digit, then the door swings open', tone: 'porcelain', verb: 'Crack',
+  id: 'chests', name: 'Pirate’s Vault', kind: 'Digit Matches / Differs', ticks: 1, chance: '10% or 90%', short: 'A vault dial clicks to the last digit, then the door swings open', tone: 'porcelain', verb: 'Crack',
   market: '1HZ10V',
   initial: () => ({ type: 'DIGITMATCH', barrier: 7 }),
   spec: (p) => ({ contract_type: p.type, barrier: p.barrier, duration: 1 }),

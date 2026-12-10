@@ -1,4 +1,4 @@
-// Cascade's bowling lane → DIGITOVER / DIGITUNDER, 5 ticks. Five balls, one per real tick of the contract: each
+// Reggae Rollers, a bowling lane → DIGITOVER / DIGITUNDER, 5 ticks. Five balls, one per real tick of the contract: each
 // knocks down as many of the ten pins as that tick's last digit. Only the fifth (Deriv's exit tick) decides.
 // (The id stays 'reels' so saved picks and links keep working.)
 import { h, s, sleep, dur, tween } from '../fx.js';
@@ -17,7 +17,7 @@ export function knock(n, rand = Math.random) {
 }
 
 export default {
-  id: 'reels', name: 'Cascade', kind: 'Digit Over / Under', ticks: 5, chance: '10–90%', short: 'Five bowls, one per real tick; pins down = the digit, the fifth decides', tone: 'rose', verb: 'Bowl',
+  id: 'reels', name: 'Reggae Rollers', kind: 'Digit Over / Under', ticks: 5, chance: '10–90%', short: 'Five bowls, one per real tick; pins down = the digit, the fifth decides', tone: 'rose', verb: 'Bowl',
   market: '1HZ75V',
   initial: () => ({ type: 'DIGITUNDER', barrier: 5 }),
   spec: (p) => ({ contract_type: p.type, barrier: p.barrier, duration: 5 }),

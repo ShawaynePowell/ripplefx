@@ -59,7 +59,7 @@ export function tableScreen(app, game) {
   // 24-hour run: the same button starts it and stops it.
   const dayLabel = h('b', {}, '24h'), dayLeft = h('small', {}, 'run');
   const dayBtn = game.marathon ? h('button', { class: 'day', type: 'button', 'aria-label': 'Start a 24-hour run', onclick: () => toggleDay() }, dayLabel, dayLeft) : null;
-  // Admin run (Riptide, turned on in Settings): auto-trades until stopped; the same button starts and stops it.
+  // Admin run (Sunset Spin, turned on in Settings): auto-trades until stopped; the same button starts and stops it.
   const adminLabel = h('b', {}, 'Admin'), adminTime = h('small', {}, 'run');
   const adminBtn = game.adminPicker && S.admin ? h('button', { class: 'admin', type: 'button', 'aria-label': 'Start the admin run', onclick: () => toggleAdmin() }, adminLabel, adminTime) : null;
   const gate = h('p', { class: 'gate', hidden: true });
@@ -334,7 +334,7 @@ export function tableScreen(app, game) {
     app.toast(end.reason);
   }
 
-  // ---- 24-hour run (Riptide) ----
+  // ---- 24-hour run (Sunset Spin) ----
   const DAY = 24 * 60 * 60 * 1000;
   function timeLeft(until, short = false) {
     const ms = Math.max(0, until - Date.now()), hh = Math.floor(ms / 3.6e6), mm = Math.floor(ms / 6e4) % 60, ss = Math.floor(ms / 1000) % 60;
@@ -391,7 +391,7 @@ export function tableScreen(app, game) {
     });
     app.openSheet('Run for 24 hours', form);
   }
-  // ---- admin run (Riptide) ----
+  // ---- admin run (Sunset Spin) ----
   function since(from, short = false) {
     const ms = Math.max(0, Date.now() - from), hh = Math.floor(ms / 3.6e6), mm = Math.floor(ms / 6e4) % 60, ss = Math.floor(ms / 1000) % 60;
     if (short) return `${hh}:${String(mm).padStart(2, '0')}:${String(ss).padStart(2, '0')}`;

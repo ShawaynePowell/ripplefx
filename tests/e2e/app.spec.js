@@ -39,7 +39,7 @@ async function playAndCheck(page, game) {
 test('the lounge shows the live digit, real tick stats and all six bots before sign-in', async ({ page }) => {
   await boot(page);
   await expect(page.locator('.floor .booth')).toHaveCount(6);
-  await expect(page.locator('.booth h3')).toHaveText(['Riptide', 'Ripple Furlong', 'Parity', 'Cascade', 'Crest', 'Bounty']);
+  await expect(page.locator('.booth h3')).toHaveText(['Sunset Spin', 'Kingston Derby', 'Island Kick', 'Reggae Rollers', 'Trade Winds', 'Pirate’s Vault']);
   // the pool's digit is the last digit of the latest tick the mock sent
   const [digit, last] = await page.evaluate(() => [document.querySelector('.pool-digit').textContent, window.__mock && window.decima.deriv.ticks['1HZ100V'].at(-1).quote.toFixed(2).slice(-1)]);
   expect(digit).toBe(last);
@@ -84,7 +84,7 @@ test('the sandbox signs in through the shared return page and keeps its own sign
   expect(keys).not.toContain('decima.test.auth');
 });
 
-test('Riptide (Over/Under wheel) lands on the exit digit', async ({ page }) => {
+test('Sunset Spin (Over/Under wheel) lands on the exit digit', async ({ page }) => {
   await boot(page);
   await signIn(page);
   await page.evaluate(() => { window.__mock.cfg.nextDigits = Array(40).fill(7); });
@@ -97,7 +97,7 @@ test('Riptide (Over/Under wheel) lands on the exit digit', async ({ page }) => {
   await expect(page.locator('.dealer')).toHaveAttribute('data-mood', 'idle', { timeout: 6000 });
 });
 
-test('Ripple Furlong: the horse of the exit digit wins the race', async ({ page }) => {
+test('Kingston Derby: the horse of the exit digit wins the race', async ({ page }) => {
   await boot(page);
   await signIn(page);
   await page.goto('/?mock=1#/t/eggs');
@@ -111,7 +111,7 @@ test('Ripple Furlong: the horse of the exit digit wins the race', async ({ page 
   expect(await page.locator('.lane[data-digit="4"] .horse').evaluate((el) => el.style.getPropertyValue('--p'))).toBe('1.0000'); // on the line
 });
 
-test('Parity (penalty) puts the ball in the half of the exit digit, honestly a loss here', async ({ page }) => {
+test('Island Kick (penalty) puts the ball in the half of the exit digit, honestly a loss here', async ({ page }) => {
   await boot(page);
   await signIn(page);
   await page.evaluate(() => { window.__mock.cfg.nextDigits = Array(40).fill(3); });
@@ -123,7 +123,7 @@ test('Parity (penalty) puts the ball in the half of the exit digit, honestly a l
   await expect(page.locator('.pitch')).toHaveClass(/lost/);
 });
 
-test('Cascade (bowling): five bowls show the contract ticks; the fifth decides and knocks down that many pins', async ({ page }) => {
+test('Reggae Rollers (bowling): five bowls show the contract ticks; the fifth decides and knocks down that many pins', async ({ page }) => {
   await boot(page);
   await signIn(page);
   await page.evaluate(() => { window.__mock.cfg.nextDigits = Array.from({ length: 60 }, (_, i) => [0, 3, 1, 4, 2, 1, 0][i % 7]); }); // mixed digits, all under 5
@@ -137,7 +137,7 @@ test('Cascade (bowling): five bowls show the contract ticks; the fifth decides a
   await expect(page.locator('.alley .pin.down')).toHaveCount(r.digit); // the last bowl's pins down = Deriv's exit digit
 });
 
-test('Crest (balloons) crowns the real highest tick and prices all five picks', async ({ page }) => {
+test('Trade Winds (balloons) crowns the real highest tick and prices all five picks', async ({ page }) => {
   await boot(page);
   await signIn(page);
   await page.goto('/?mock=1#/t/peak');
@@ -155,7 +155,7 @@ test('Crest (balloons) crowns the real highest tick and prices all five picks', 
   if (c.q.length < 5) await expect(page.locator('.peak-note')).toContainText('Deriv ended the race');
 });
 
-test('Crest (balloons): a race Deriv ends early is shown as ended, not padded', async ({ page }) => {
+test('Trade Winds (balloons): a race Deriv ends early is shown as ended, not padded', async ({ page }) => {
   test.setTimeout(60000);
   await boot(page);
   await signIn(page);
@@ -171,7 +171,7 @@ test('Crest (balloons): a race Deriv ends early is shown as ended, not padded', 
   await expect(page.locator('.peak-note')).toContainText(`after ${n} tick`);
 });
 
-test('Bounty (safe): the dial stops on the exit digit and the door opens', async ({ page }) => {
+test('Pirate’s Vault (safe): the dial stops on the exit digit and the door opens', async ({ page }) => {
   await boot(page);
   await signIn(page);
   await page.goto('/?mock=1#/t/chests');
@@ -464,7 +464,7 @@ test('the admin button is hidden until turned on in Settings', async ({ page }) 
   await page.goto('/?mock=1#/t/wheel');
   await expect(page.locator('.actions .admin')).toBeVisible();
   await page.goto('/?mock=1#/t/coin');
-  await expect(page.locator('.actions .admin')).toHaveCount(0); // Riptide only
+  await expect(page.locator('.actions .admin')).toHaveCount(0); // Sunset Spin only
 });
 
 test('admin run: two spins per pick, never Over 8 / Under 9 / Under 1 / Over 0, until the same button stops it', async ({ page }) => {
