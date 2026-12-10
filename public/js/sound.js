@@ -2,7 +2,7 @@
 // Browsers only allow sound after a tap, so the context starts on the first pointer press.
 let ctx = null, master = null, on = true, noiseBuf = null;
 
-export function setSound(v) { on = !!v; if (master) master.gain.value = on ? 0.55 : 0; }
+export function setSound(v) { on = !!v; if (master) master.gain.value = on ? 0.55 : 0; if (!on) keepAlive?.pause(); }
 export const soundOn = () => on;
 
 function ac() {
@@ -17,10 +17,44 @@ function ac() {
     const d = noiseBuf.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
   }
-  if (ctx.state === 'suspended') ctx.resume();
+  if (ctx.state !== 'running') ctx.resume().catch(() => {}); // 'suspended', or 'interrupted' on iPhone after a call or app switch
   return ctx;
 }
-if (typeof window !== 'undefined') window.addEventListener('pointerdown', () => ac(), { capture: true });
+
+// Phones are stricter than computers:
+// - iPhone Safari only unlocks Web Audio from a tap's touchend/click (not pointerdown), and wants a sound started
+//   inside that tap; we play one silent sample.
+// - The iPhone ring/silent switch mutes Web Audio unless the page counts as media playback: ask for that
+//   (navigator.audioSession, Safari 17+) and, for older iPhones, keep a silent <audio> element playing.
+let unlocked = false, keepAlive = null;
+// 0.1 s of 8-bit mono silence at 8 kHz, built here so there is no file to download.
+function silentWav() {
+  const n = 800, b = new Uint8Array(44 + n), v = new DataView(b.buffer);
+  const str = (o, t) => [...t].forEach((c, i) => { b[o + i] = c.charCodeAt(0); });
+  str(0, 'RIFF'); v.setUint32(4, 36 + n, true); str(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+  v.setUint32(24, 8000, true); v.setUint32(28, 8000, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true); str(36, 'data'); v.setUint32(40, n, true);
+  b.fill(128, 44);
+  return `data:audio/wav;base64,${btoa(String.fromCharCode(...b))}`;
+}
+function unlock() {
+  const c = ac();
+  if (!c) return;
+  try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch { /* not supported */ }
+  if (!keepAlive && typeof Audio !== 'undefined') {
+    keepAlive = new Audio(silentWav()); keepAlive.loop = true; keepAlive.setAttribute('playsinline', ''); keepAlive.volume = 0.01;
+  }
+  if (on && keepAlive?.paused) keepAlive.play().catch(() => {});
+  if (!unlocked) {
+    const b = c.createBuffer(1, 1, 22050), src = c.createBufferSource();
+    src.buffer = b; src.connect(c.destination); src.start(0);
+  }
+  if (c.state === 'running') unlocked = true;
+}
+if (typeof window !== 'undefined') {
+  for (const ev of ['pointerdown', 'touchend', 'click', 'keydown']) window.addEventListener(ev, unlock, { capture: true, passive: true });
+  // Coming back to the tab (after a call, or another app): wake the sound up again on the next tap.
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') unlocked = false; });
+}
 
 const ready = () => on && ctx && ctx.state === 'running';
 

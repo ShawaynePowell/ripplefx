@@ -97,8 +97,7 @@ function marcus(P, d) {
 }
 
 // Simone: Caribbean, deep brown skin with soft highlights, sleek straight hair parted in the middle and falling
-// down her back, a curvy figure in the fitted waistcoat and pencil skirt. While the wheel spins she turns side-on
-// toward it (the d-side drawing) and flicks it; she turns back to the front to react.
+// down her back, a curvy figure in the fitted waistcoat and pencil skirt. She flicks the wheel like Marcus does.
 function simoneFace(P, d) {
   return `
       <path d="M44 44 Q44 25 60 24 Q76 25 76 44 L76 51 Q74.5 63 60 69 Q45.5 63 44 51 Z" fill="url(#${P}skin)"/>
@@ -147,42 +146,7 @@ function simone(P, d) {
       <path d="M50 22.6 Q54.6 19.8 58.6 20.6 M61.4 20.6 Q65.4 19.8 70 22.6" fill="none" stroke="${d.sheen}" stroke-width="1.6" opacity=".35" stroke-linecap="round"/>
     </g>
   </g>
-  <g class="d-side">
-    <path d="M55 86 Q51 90 51 100 L52 120 L57 120 L58 96 Z" fill="url(#${P}shirt)" opacity=".75"/>
-    <path d="M53 186 L59 186 L57.5 222 L53.5 222 Z" fill="url(#${P}arm)"/><path d="M60 186 L66 186 L66 222 L61.5 222 Z" fill="url(#${P}arm)"/>
-    <path d="M53 220 L58 220 Q63 222 66 227.5 Q66 229 64 229 L53 228.5 Z" class="d-shoe"/><path d="M54 228.5 L54.5 234" stroke="#050D0E" stroke-width="2" stroke-linecap="round"/>
-    <path d="M61 220 L66.5 220 Q72 222 75.5 227.5 Q75.5 229 73.5 229 L61 228.5 Z" class="d-shoe"/><path d="M62 228.5 L62.5 234" stroke="#050D0E" stroke-width="2" stroke-linecap="round"/>
-    <path d="M47 134 L75 134 Q77.5 158 71.5 186 L53 186 Q46.5 175 43.6 160 Q41.4 146 47 134 Z" fill="url(#${P}trouser)"/>
-    <path d="M45 146 Q43.6 156 46 166" fill="none" stroke="#2A4446" stroke-width="1.1" opacity=".55" stroke-linecap="round"/>
-    <path d="M55 79 Q50 84 51 96 Q52 108 56 116 Q49.5 125 47 136 L75 136 Q76 128 68.5 117 Q70 110 73 104 Q77 96 74 87 Q70 80 61 78 Z" fill="url(#${P}shirt)"/>
-    <path d="M55 80 Q50 84 51 96 Q52 108 56 116 Q49.5 125 47 136 L75 136 Q76 128 68.5 117 Q70 110 73 104 Q76.5 96 74 89 L69 82 Q62 79 55 80 Z" fill="url(#${P}vest)"/>
-    <path d="M69 82 L73.5 99 Q71 110 68.5 117" fill="none" stroke="#F2B84B" stroke-width="1" opacity=".55"/>
-    <circle cx="70.6" cy="108" r="1.4" fill="url(#${P}gold)"/><circle cx="68.4" cy="118" r="1.4" fill="url(#${P}gold)"/><circle cx="71.6" cy="128" r="1.4" fill="url(#${P}gold)"/>
-    <path d="M59 58 L66 58 L67 76 Q62 79 58 76 Z" fill="url(#${P}arm)"/>
-    <path d="M50 44 Q44 30 50 20 Q58 13 68 16 Q76 19 75 30 Q70 25 62 26 Q57 31 57 40 L56.4 62 Q54 92 55.6 130 Q50 134 44.6 130 Q43.4 94 45.6 62 Q46 52 50 44 Z" fill="url(#${P}hair)"/>
-    <path d="M48.4 60 Q47 92 48 126" fill="none" stroke="${d.sheen}" stroke-width="1.4" opacity=".25" stroke-linecap="round"/>
-    <path d="M66 79 L72 76.5 Q73 79.5 72 82.5 Z" fill="url(#${P}bow)"/><path d="M66 79 L62 76 Q61 79 62 82 Z" fill="url(#${P}bow)" opacity=".8"/>
-    <g class="s-head">
-      <path d="M52 30 Q54 22 63 22 Q72 23 74 33 L75 39 Q75 41 76.8 44.4 Q77.4 46.4 75.2 46.8 L75.2 47.8 Q76.6 48.6 76 49.8 Q75 50.4 75.4 51.2 Q75.6 52.6 74 53.8 Q73 58 68 61 Q63 63 59 61 Q53 58 52 50 Q50.5 40 52 30 Z" fill="url(#${P}skin)"/>
-      <path d="M66 59.6 Q71 58 73.6 54 Q72 59 68 61 Z" fill="${d.shade}" opacity=".35"/>
-      <ellipse cx="69.4" cy="47.6" rx="3.6" ry="2.2" fill="${d.lite}" opacity=".15"/>
-      <path d="M74.6 36 L76 43" stroke="${d.lite}" stroke-width="1" opacity=".4" stroke-linecap="round"/>
-      <path d="M66 37.4 Q69.6 35.2 73.2 37.2 Q69.6 36.4 66 37.4 Z" class="s-brow"/>
-      <path d="M67 41.6 Q69.6 40 72.2 41.7 Q69.6 43.1 67 41.6 Z" fill="#FFF8EE"/><circle cx="70.4" cy="41.7" r="1.25" fill="#2A1508"/>
-      <path d="M66.6 41.2 Q69.6 39.3 72.6 41.3 l1.3 -.9" class="d-lash"/>
-      <path d="M73.6 47.4 Q76.2 47.6 75.9 48.8 Q74.8 49.3 73.4 49 Z" fill="#5E2426"/><path d="M73.4 49.2 Q75.6 49.6 75.4 50.5 Q74.6 51.6 73.2 51.2 Z" fill="#84363A"/>
-      <path d="M52 50 Q50 32 56 24 Q62 19 70 20 Q75 22 75 28 Q69 24 62 26.6 Q56.6 31 56.4 42 Q56.2 50 57 56 Q54 56 52 50 Z" fill="url(#${P}hair)"/>
-      <path d="M58 24 Q64 21.4 70 22.6" fill="none" stroke="${d.sheen}" stroke-width="1.2" opacity=".35" stroke-linecap="round"/>
-      <circle cx="57.4" cy="52.4" r="1.9" fill="none" stroke="url(#${P}gold)" stroke-width="1"/>
-    </g>
-    <g class="s-arm">
-      <path d="M59 83 Q66 81 67.5 89 L67.2 116 L60 116 L58.6 91 Z" fill="url(#${P}shirt)"/>
-      <rect x="59.6" y="100" width="8" height="3.6" rx="1.3" class="d-garter"/>
-      <path d="M60 114 L67.2 114 L66.6 141 L60.6 141 Z" fill="url(#${P}shirt)"/>
-      <rect x="59.8" y="138.6" width="7.6" height="5" rx="1.8" class="d-cuff"/>
-      <path d="M60.6 143.4 Q60 151 63 154.6 Q67 155 67.2 149 L66.6 143.4 Z" fill="url(#${P}arm)"/>
-    </g>
-  </g>`;
+  `;
 }
 
 const ART = { marcus, simone };

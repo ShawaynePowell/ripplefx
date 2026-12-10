@@ -678,18 +678,6 @@ hr { border: 0; border-top: 1px solid rgba(233,245,241,.1); }
 @keyframes d-walk-in { from { opacity: 0; transform: translateX(36px); } }
 @media (prefers-reduced-motion: reduce) { .dealer::before, .d-conf, .d-cloud i { animation: none; } }
 
-/* Simone turns side-on toward the wheel while it spins, flicks it, then turns back to react */
-.d-side { display: none; }
-.dealer[data-dealer="simone"][data-mood="spin"] .d-front, .dealer[data-dealer="simone"][data-mood="hold"] .d-front { display: none; }
-.dealer[data-dealer="simone"][data-mood="spin"] .d-side, .dealer[data-dealer="simone"][data-mood="hold"] .d-side { display: inline; }
-.dealer[data-dealer="simone"][data-mood="spin"] .d-side { animation: d-turn .28s ease-out; transform-origin: 62px 230px; }
-.dealer[data-dealer="simone"][data-mood="spin"] .s-arm { animation: s-flick .85s .15s cubic-bezier(.3,.7,.3,1) forwards; }
-.dealer[data-dealer="simone"][data-mood="hold"] .s-arm { transform: rotate(-52deg); }
-.dealer[data-dealer="simone"][data-mood="hold"] .s-head { transform: rotate(4deg); }
-.s-arm { transform-origin: 63px 86px; transition: transform .3s; }
-.s-head { transform-origin: 62px 70px; transition: transform .4s; }
-@keyframes d-turn { from { transform: scaleX(.2); } }
-@keyframes s-flick { 0% { transform: rotate(0); } 35% { transform: rotate(-115deg); } 65% { transform: rotate(-40deg); } 100% { transform: rotate(-52deg); } }
 
 .dealer-svg .s-brow { fill: #120806; stroke: none; }
 
