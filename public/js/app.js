@@ -227,6 +227,9 @@ function settingsScreen() {
   const soundSwitch = h('button', { class: `switch ${S.sound !== false ? 'on' : ''}`, type: 'button', role: 'switch', 'aria-checked': String(S.sound !== false), 'aria-label': 'Table sounds', onclick: () => {
     S.sound = S.sound === false; app.saveSettings(); setSound(S.sound); route(); if (S.sound) sfx('tap');
   } });
+  const adminSwitch = h('button', { class: `switch ${S.admin ? 'on' : ''}`, type: 'button', role: 'switch', 'aria-checked': String(!!S.admin), 'aria-label': 'Admin tools', onclick: () => {
+    S.admin = !S.admin; app.saveSettings(); route();
+  } });
   const speed = h('div', { class: 'seg' }, ['normal', 'fast'].map((v) => h('button', {
     type: 'button', class: S.speed === v ? 'on' : '', onclick: () => { S.speed = v; app.saveSettings(); setSpeed(v === 'fast' ? 0.5 : 1); route(); },
   }, v === 'fast' ? 'Fast' : 'Normal')));
@@ -250,6 +253,7 @@ function settingsScreen() {
     sec('Animations', speed),
     sec('Sound', h('div', { class: 'row-line' }, h('div', {}, h('b', {}, 'Table sounds'), h('small', {}, 'Spins, flips, cracks, and a chime when Deriv settles a win.')), soundSwitch)),
     sec('Deriv app', appForm),
+    sec('Admin', h('div', { class: 'row-line' }, h('div', {}, h('b', {}, 'Admin tools'), h('small', {}, 'Shows the Admin button on Riptide: auto-trades until you stop it, two spins per pick. This only hides the button; it is not a lock.')), adminSwitch)),
     app.account ? sec('History', h('button', { class: 'ghost', type: 'button', onclick: () => { Store.clearHistory(app.account.account_id); app.history = []; app.toast('History cleared for this account.'); } }, 'Clear history for this account')) : null,
     sec('Honesty', h('p', { class: 'sub' }, 'RippleFX has no simulated or practice-real mode and never invents a result: every animation lands on Deriv\'s settled contract.'), h('a', { class: 'ghost', href: '#/odds' }, 'How the odds work')));
 }

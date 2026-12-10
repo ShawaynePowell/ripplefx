@@ -155,3 +155,33 @@ export function summarise(rounds) {
   const expected = rounds.reduce((s, r) => s + (Number.isFinite(r.expected) ? r.expected : 0), 0);
   return { n, won, lost: n - won, winRate: n ? won / n : 0, staked: r2(staked), net: r2(net), expected: r2(expected) };
 }
+
+// ---- Riptide admin run: which Over/Under pick plays next ----
+// Left out on request: Over 8, Under 9, Under 1, Over 0.
+export const ADMIN_SKIP = [['DIGITOVER', 8], ['DIGITUNDER', 9], ['DIGITUNDER', 1], ['DIGITOVER', 0]];
+const samePick = (a, b) => a.type === b.type && Number(a.barrier) === Number(b.barrier);
+export const adminPool = (all) => all.filter((p) => !ADMIN_SKIP.some(([type, barrier]) => samePick(p, { type, barrier })));
+/**
+ * Each pick plays `repeat` rounds in a row (2), then the run switches to another pick that is not one of the
+ * last `avoid` picks (3), so no pick comes back too soon. `played()` is called only after a round settles,
+ * so a failed, retried round keeps the same pick.
+ */
+export function adminSequence(all, { repeat = 2, avoid = 3, rand = Math.random } = {}) {
+  const pool = adminPool(all);
+  const recent = [];
+  let cur = null, left = 0;
+  const choose = () => {
+    const opts = pool.filter((p) => !recent.some((r) => samePick(r, p)));
+    const p = opts[Math.min(opts.length - 1, Math.floor(rand() * opts.length))];
+    recent.push(p); if (recent.length > avoid) recent.shift();
+    return p;
+  };
+  return {
+    pool,
+    current() { if (!cur || left <= 0) { cur = choose(); left = repeat; } return cur; },
+    /** which of the `repeat` rounds of this pick is up next (1-based) */
+    turn() { return repeat - left + 1; },
+    repeat,
+    played() { left -= 1; },
+  };
+}

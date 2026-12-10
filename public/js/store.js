@@ -8,7 +8,7 @@ const HISTORY = ns('decima.history.');
 let REAL = ns('decima.realAllowed');
 export const useTestKeys = () => { REAL = ns('decima.test.realAllowed'); };
 
-const defaults = { clientId: '', relayUrl: '', speed: 'normal', sound: true, markets: {}, picks: {}, stakes: {} };
+const defaults = { clientId: '', relayUrl: '', speed: 'normal', sound: true, admin: false, markets: {}, picks: {}, stakes: {} };
 
 export function loadSettings() {
   try { return { ...defaults, ...JSON.parse(localStorage.getItem(SETTINGS) || '{}') }; } catch { return { ...defaults }; }

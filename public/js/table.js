@@ -42,7 +42,9 @@ export function tableScreen(app, game) {
   const stage = h('div', { class: `stage tone-${game.tone}`, 'data-game': game.id });
   const banner = h('div', { class: 'banner', role: 'status', 'aria-live': 'polite' });
   const liveDigit = h('span', { class: 'live-digit' }, '–');
-  const stageWrap = h('section', { class: 'stage-wrap' }, stage, banner, h('div', { class: 'tick-chip', title: 'Latest tick' }, 'last digit ', liveDigit));
+  // stage-box: on phones the table is one screen tall and the animation shrinks to the room left (see fitStage)
+  const stageBox = h('div', { class: 'stage-box' }, stage);
+  const stageWrap = h('section', { class: 'stage-wrap' }, stageBox, banner, h('div', { class: 'tick-chip', title: 'Latest tick' }, 'last digit ', liveDigit));
 
   const controls = h('div', { class: 'controls' });
   const oddsBox = h('div', { class: 'odds', 'aria-live': 'polite' });
@@ -57,8 +59,11 @@ export function tableScreen(app, game) {
   // 24-hour run: the same button starts it and stops it.
   const dayLabel = h('b', {}, '24h'), dayLeft = h('small', {}, 'run');
   const dayBtn = game.marathon ? h('button', { class: 'day', type: 'button', 'aria-label': 'Start a 24-hour run', onclick: () => toggleDay() }, dayLabel, dayLeft) : null;
+  // Admin run (Riptide, turned on in Settings): auto-trades until stopped; the same button starts and stops it.
+  const adminLabel = h('b', {}, 'Admin'), adminTime = h('small', {}, 'run');
+  const adminBtn = game.adminPicker && S.admin ? h('button', { class: 'admin', type: 'button', 'aria-label': 'Start the admin run', onclick: () => toggleAdmin() }, adminLabel, adminTime) : null;
   const gate = h('p', { class: 'gate', hidden: true });
-  const slip = h('section', { class: 'slip' }, controls, oddsBox, cost, stakeRow, h('div', { class: 'actions' }, playBtn, autoBtn, dayBtn), gate);
+  const slip = h('section', { class: 'slip' }, controls, oddsBox, cost, stakeRow, h('div', { class: 'actions' }, playBtn, autoBtn, dayBtn, adminBtn), gate);
   const autoBar = h('div', { class: 'autobar', hidden: true });
   // Running total for this table: net profit or loss of the rounds played here, kept per account for this tab.
   // Separate from the account balance in the header.
@@ -90,6 +95,17 @@ export function tableScreen(app, game) {
   const root = h('main', { class: 'screen table', 'data-table': game.id }, bar, stageWrap, run, autoBar, slip);
 
   stageApi = game.mount(stage, ctx);
+
+  // Phones: scale the animation down (never up) so stage, slip and Spin button all fit on one screen.
+  // Only applies when CSS lays the stage out absolutely (the phone layout); elsewhere it stays natural size.
+  function fitStage() {
+    if (getComputedStyle(stage).position !== 'absolute') { stage.style.transform = ''; stageBox.style.height = ''; return; }
+    const natH = stage.offsetHeight, room = stageBox.clientHeight; // offsetHeight ignores the transform
+    const k = natH ? Math.max(0.5, Math.min(1, room / natH)) : 1;
+    stage.style.transform = k < 1 ? `scale(${k.toFixed(3)})` : '';
+  }
+  const fitObs = new ResizeObserver(() => fitStage());
+  fitObs.observe(stageBox); fitObs.observe(stage);
 
   function save() {
     S.picks[game.id] = pick; S.stakes[game.id] = stake; S.markets[game.id] = symbol;
@@ -169,8 +185,10 @@ export function tableScreen(app, game) {
   function refreshGate() {
     const why = gateReason();
     gate.hidden = !why; gate.textContent = why;
-    playBtn.disabled = !!why || busy; autoBtn.disabled = !!why || (busy && !auto) || !!auto?.day;
+    const long = auto?.day || auto?.admin; // a 24h or admin run owns the table until its own button stops it
+    playBtn.disabled = !!why || busy; autoBtn.disabled = !!why || (busy && !auto) || !!long;
     if (dayBtn) dayBtn.disabled = (!!why && !auto?.day) || (busy && !auto?.day);
+    if (adminBtn) adminBtn.disabled = (!!why && !auto?.admin) || (busy && !auto?.admin);
     if (!why) gate.textContent = '';
     if (why && !app.account) {
       gate.replaceChildren(why, ' ', h('button', { class: 'link', type: 'button', onclick: () => app.openSignIn() }, 'Sign in'));
@@ -228,7 +246,7 @@ export function tableScreen(app, game) {
 
   // ---- auto-play ----
   function openAuto() {
-    if (auto) { if (!auto.day) auto.stop(); return; }
+    if (auto) { if (!auto.day && !auto.admin) auto.stop(); return; }
     if (gateReason()) return;
     const cur = app.currency();
     const f = (name, label, value, step = '0.01') => h('label', { class: 'field' }, h('small', {}, label), h('input', { name, type: 'number', inputmode: 'decimal', min: '0', step, value }));
@@ -261,47 +279,56 @@ export function tableScreen(app, game) {
     setStake(cfg.stake);
     busy = true; root.classList.add('auto-on'); playBtn.classList.add('busy');
     if (cfg.day) { dayBtn.classList.add('on'); dayBtn.setAttribute('aria-label', 'Stop the 24-hour run'); dayLabel.textContent = 'Stop'; }
+    else if (cfg.admin) { adminBtn.classList.add('on'); adminBtn.setAttribute('aria-label', 'Stop the admin run'); adminLabel.textContent = 'Stop'; }
     else { autoBtn.textContent = 'Stop'; autoBtn.classList.add('stop'); }
     const cur = app.currency();
     let last = { round: 0, net: 0, won: 0, lost: 0, staked: 0, running: true, reason: '' };
     const paint = (st = last) => {
       last = st;
       autoBar.hidden = false;
-      const timeBar = cfg.day ? Math.min(1, 1 - (cfg.until - Date.now()) / (cfg.until - cfg.from)) : st.round / cfg.rounds;
+      const timeBar = cfg.day ? Math.min(1, 1 - (cfg.until - Date.now()) / (cfg.until - cfg.from)) : cfg.admin ? null : st.round / cfg.rounds;
       const stopping = auto?.stopped && st.running;
       autoBar.replaceChildren(...[ // replaceChildren would print a null as the word "null"
         h('div', { class: 'row' },
-          cfg.day ? h('span', {}, cfg.random ? 'Random 24h run, ' : '24-hour run, ', h('b', { class: 'left' }, timeLeft(cfg.until)), ' left') : h('span', {}, 'Round ', h('b', {}, String(st.round)), ` of ${cfg.rounds}`),
+          cfg.day ? h('span', {}, cfg.random ? 'Random 24h run, ' : '24-hour run, ', h('b', { class: 'left' }, timeLeft(cfg.until)), ' left')
+            : cfg.admin ? h('span', {}, 'Admin run, ', h('b', { class: 'left' }, since(cfg.from)), ' running')
+            : h('span', {}, 'Round ', h('b', {}, String(st.round)), ` of ${cfg.rounds}`),
           h('span', {}, 'Net ', h('b', { class: st.net < 0 ? 'neg' : st.net > 0 ? 'pos' : '' }, fmtSigned(st.net, cur)))),
-        h('div', { class: 'bar' }, h('i', { style: { width: `${timeBar * 100}%` } })),
+        timeBar === null ? null : h('div', { class: 'bar' }, h('i', { style: { width: `${timeBar * 100}%` } })),
         cfg.random && st.running ? h('div', { class: 'row' }, h('span', {}, 'This spin: ', h('b', { class: 'spin-pick' }, game.label(pick)))) : null,
-        h('div', { class: 'row' }, h('span', {}, cfg.day ? `${st.round} rounds, ${st.won} won, ${st.lost} lost` : `${st.won} won, ${st.lost} lost`),
+        cfg.picker && st.running ? h('div', { class: 'row' }, h('span', {}, 'This spin: ', h('b', { class: 'spin-pick' }, game.label(pick)), ` (${Math.min(cfg.picker.turn(), cfg.picker.repeat)} of ${cfg.picker.repeat})`)) : null,
+        h('div', { class: 'row' }, h('span', {}, cfg.day || cfg.admin ? `${st.round} rounds, ${st.won} won, ${st.lost} lost` : `${st.won} won, ${st.lost} lost`),
           h('span', {}, st.retrying ? 'Connection dropped, trying again…' : stopping ? 'Stopping after this round…' : st.reason || `Staked ${fmtMoney(st.staked, cur)}`)),
-        st.running && !cfg.day ? h('button', { class: 'stopnow', type: 'button', onclick: () => { auto?.stop(); paint(); } }, 'Stop after this round') : null,
+        st.running && !cfg.day && !cfg.admin ? h('button', { class: 'stopnow', type: 'button', onclick: () => { auto?.stop(); paint(); } }, 'Stop after this round') : null,
       ].filter(Boolean));
       if (cfg.day) dayLeft.textContent = stopping ? 'stopping' : timeLeft(cfg.until, true);
+      if (cfg.admin) adminTime.textContent = stopping ? 'stopping' : since(cfg.from, true);
     };
     const ownPick = pick;
     auto = new AutoPlay(cfg, {
       runOne: async () => {
         if (cfg.random) setPick(game.randomPick()); // a fresh random pick for this spin
-        const r = await round(); await sleep(dur(700)); return r;
+        if (cfg.picker) setPick(cfg.picker.current()); // admin: the same pick for two spins, then the next
+        const r = await round();
+        cfg.picker?.played(); // only a settled round counts; a failed one is retried with the same pick
+        await sleep(dur(700)); return r;
       },
       balance: () => app.balance,
       onProgress: paint,
     });
-    auto.day = !!cfg.day;
+    auto.day = !!cfg.day; auto.admin = !!cfg.admin;
     auto.repaint = () => paint();
-    const clock = cfg.day ? setInterval(() => paint(), 1000) : 0;
-    const lock = cfg.day ? keepAwake() : null;
+    const clock = cfg.day || cfg.admin ? setInterval(() => paint(), 1000) : 0;
+    const lock = cfg.day || cfg.admin ? keepAwake() : null;
     refreshGate();
     const end = await auto.run();
     clearInterval(clock); lock?.release();
-    if (cfg.random) setPick(ownPick); // back to the pick you had before the run
+    if (cfg.random || cfg.picker) setPick(ownPick); // back to the pick you had before the run
     auto = null; busy = false;
     root.classList.remove('auto-on'); playBtn.classList.remove('busy');
     autoBtn.textContent = 'Auto'; autoBtn.classList.remove('stop');
     if (dayBtn) { dayBtn.classList.remove('on'); dayBtn.setAttribute('aria-label', 'Start a 24-hour run'); dayLabel.textContent = '24h'; dayLeft.textContent = 'run'; }
+    if (adminBtn) { adminBtn.classList.remove('on'); adminBtn.setAttribute('aria-label', 'Start the admin run'); adminLabel.textContent = 'Admin'; adminTime.textContent = 'run'; }
     paint(end);
     refreshGate();
     app.toast(end.reason);
@@ -364,9 +391,38 @@ export function tableScreen(app, game) {
     });
     app.openSheet('Run for 24 hours', form);
   }
+  // ---- admin run (Riptide) ----
+  function since(from, short = false) {
+    const ms = Math.max(0, Date.now() - from), hh = Math.floor(ms / 3.6e6), mm = Math.floor(ms / 6e4) % 60, ss = Math.floor(ms / 1000) % 60;
+    if (short) return `${hh}:${String(mm).padStart(2, '0')}:${String(ss).padStart(2, '0')}`;
+    return hh ? `${hh}h ${mm}m` : mm ? `${mm}m ${ss}s` : `${ss}s`;
+  }
+  function toggleAdmin() {
+    if (auto?.admin) { auto.stop(); auto.repaint(); return; } // the contract already bought still settles; then it stops
+    if (auto || busy || gateReason()) return;
+    const cur = app.currency(), picker = game.adminPicker();
+    const cutTxt = h('span', {}, `Pricing all ${picker.pool.length} picks with Deriv…`);
+    const f = (name, label, value, placeholder = '') => h('label', { class: 'field' }, h('small', {}, label), h('input', { name, type: 'number', inputmode: 'decimal', min: '0', step: '0.01', value, placeholder }));
+    const form = h('form', { class: 'auto-form' },
+      h('p', { class: 'sub' }, `Auto-trades on ${marketName(symbol)} until you press Stop. Each pick plays two spins in a row, then it switches to another; a pick never comes back within three switches. Over 8, Under 9, Under 1 and Over 0 are never used, so ${picker.pool.length} picks remain (win chance 20% to 80%).`),
+      h('div', { class: 'fields' }, f('stake', `Stake per round (${cur})`, stake.toFixed(2)), f('stopLoss', `Stop if down by (${cur}, optional)`, '', 'no limit')),
+      h('p', { class: 'cost' }, cutTxt, '. Nothing here makes it a winning bet.'),
+      app.account?.account_type === 'real' ? h('p', { class: 'warn' }, 'This is your real-money account. Every round is a real trade.') : null,
+      h('p', { class: 'sub' }, 'Keep this table open: the run stops if you leave the table or close the tab. The balance stop and connection retries stay on.'),
+      h('button', { class: 'play', type: 'submit' }, 'Start admin run'));
+    priceMix(picker.pool).then((x) => { cutTxt.textContent = `Across these picks Deriv keeps on average ${fmtMoney(x, cur)} of every ${fmtMoney(1, cur)} staked`; })
+      .catch(() => { cutTxt.textContent = 'Deriv could not price every pick just now'; });
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const v = Object.fromEntries(new FormData(form));
+      app.closeSheet();
+      startAuto({ admin: true, picker, from: Date.now(), rounds: Infinity, stake: Number(v.stake), stopLoss: Number(v.stopLoss) || 0, takeProfit: 0, retries: 20, retryMs: 5000 });
+    });
+    app.openSheet('Admin run', form);
+  }
+
   // Deriv's average cut per $1 staked when every pick is equally likely: price each one at $1 and average.
-  async function priceMix() {
-    const picks = game.allPicks();
+  async function priceMix(picks = game.allPicks()) {
     const qs = await Promise.all(picks.map((p) => app.deriv.quote({ ...game.spec(p, ctx), symbol, stake: 1, currency: app.currency() })));
     const exp = qs.map((q, i) => odds({ stake: 1, payout: q.payout, chance: digitChance(picks[i].type, picks[i].barrier) }).expected);
     return Math.round(-exp.reduce((a, x) => a + x, 0) / exp.length * 10000) / 10000;
@@ -402,6 +458,6 @@ export function tableScreen(app, game) {
   refreshGate();
   app.deriv.watchTicks(symbol, onTick).then((off) => { unTick = off; requote(); }).catch(() => {});
   const offAcct = app.onAccount(() => { refreshGate(); paintRun(); stakeRow.querySelector('.cur').textContent = app.currency() === 'USD' ? '$' : ''; requote(); });
-  root.cleanup = () => { auto?.stop(); unTick?.(); offAcct(); stageApi.stop?.(); stageApi.destroy?.(); clearTimeout(qTimer); };
+  root.cleanup = () => { fitObs.disconnect(); auto?.stop(); unTick?.(); offAcct(); stageApi.stop?.(); stageApi.destroy?.(); clearTimeout(qTimer); };
   return root;
 }

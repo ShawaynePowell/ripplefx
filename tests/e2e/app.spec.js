@@ -448,3 +448,57 @@ test('a random 24h run picks Over/Under and a barrier for every spin, and buys e
   // your own pick comes back after the run
   await expect(page.getByRole('radio', { name: 'Over' })).toHaveAttribute('aria-checked', 'true');
 });
+
+test('the admin button is hidden until turned on in Settings', async ({ page }) => {
+  await boot(page);
+  await signIn(page);
+  await page.goto('/?mock=1#/t/wheel');
+  await expect(page.locator('.actions .day')).toBeVisible();
+  await expect(page.locator('.actions .admin')).toHaveCount(0);
+  await page.goto('/?mock=1#/settings');
+  await page.getByRole('switch', { name: 'Admin tools' }).click();
+  await page.goto('/?mock=1#/t/wheel');
+  await expect(page.locator('.actions .admin')).toBeVisible();
+  await page.goto('/?mock=1#/t/coin');
+  await expect(page.locator('.actions .admin')).toHaveCount(0); // Riptide only
+});
+
+test('admin run: two spins per pick, never Over 8 / Under 9 / Under 1 / Over 0, until the same button stops it', async ({ page }) => {
+  await boot(page, { settings: { admin: true } });
+  await signIn(page);
+  await page.goto('/?mock=1#/t/wheel');
+  await expect(page.locator('.odds b[data-k="payout"]')).toBeVisible();
+  await page.locator('.actions .admin').click();
+  const sheet = page.locator('.sheet');
+  await expect(sheet).toContainText('14 picks remain');
+  await expect(sheet).toContainText(/Across these picks Deriv keeps on average \$0\.\d\d of every \$1\.00 staked/);
+  await sheet.getByRole('button', { name: 'Start admin run' }).click();
+  await expect(page.locator('.autobar')).toContainText('Admin run');
+  await expect(page.locator('.actions .admin')).toContainText('Stop');
+  await expect(page.locator('.actions .auto')).toBeDisabled();
+  await expect.poll(() => page.evaluate(() => window.__mock.contracts.length), { timeout: 60000 }).toBeGreaterThanOrEqual(8);
+  await page.locator('.actions .admin').click();
+  await expect(page.locator('.toast').last()).toContainText('Stopped by you.', { timeout: 15000 });
+  const bought = await page.evaluate(() => window.__mock.contracts.map((c) => `${c.p.contract_type}${Number(c.p.barrier)}`));
+  for (const k of ['DIGITOVER8', 'DIGITUNDER9', 'DIGITUNDER1', 'DIGITOVER0']) expect(bought).not.toContain(k);
+  // complete pairs: spins 1-2 share a pick, 3-4 share a pick, …; each pair differs from the one before
+  const pairs = Math.floor(bought.length / 2);
+  for (let i = 0; i < pairs; i++) {
+    expect(bought[2 * i + 1]).toBe(bought[2 * i]);
+    if (i) expect(bought[2 * i]).not.toBe(bought[2 * i - 2]);
+  }
+  await expect(page.locator('.actions .admin')).toContainText('Admin');
+  await expect(page.getByRole('radio', { name: 'Over' })).toHaveAttribute('aria-checked', 'true'); // your pick is back
+});
+
+test('on a phone every bot fits one screen: the play button shows without scrolling', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 750 }); // an iPhone screen once the browser bars are taken off
+  await boot(page);
+  await signIn(page);
+  for (const g of ['wheel', 'eggs', 'coin', 'reels', 'peak', 'chests']) {
+    await page.goto(`/?mock=1#/t/${g}`);
+    await expect(page.locator('.slip .play')).toBeVisible();
+    const fit = await page.evaluate(() => ({ bottom: document.querySelector('.slip .play').getBoundingClientRect().bottom, vh: innerHeight }));
+    expect(fit.bottom, g).toBeLessThanOrEqual(fit.vh);
+  }
+});

@@ -1,6 +1,6 @@
 // Over/Under Wheel → DIGITOVER / DIGITUNDER, 1 tick. The wheel stops on Deriv's exit digit.
 import { h, s, tween, dur, sleep } from '../fx.js';
-import { clampBarrier, winDigits, contractLabel } from '../odds.js';
+import { clampBarrier, winDigits, contractLabel, adminSequence } from '../odds.js';
 import { seg, digitRow } from './controls.js';
 import { dealer } from './dealer.js';
 import { sfx } from '../sound.js';
@@ -20,6 +20,11 @@ export default {
   label: (p) => contractLabel(p.type, p.barrier),
   // For the 24-hour run's random mode: all 18 picks (Over 0–8, Under 1–9), each equally likely.
   allPicks: () => [...[0, 1, 2, 3, 4, 5, 6, 7, 8].map((b) => ({ type: 'DIGITOVER', barrier: b })), ...[1, 2, 3, 4, 5, 6, 7, 8, 9].map((b) => ({ type: 'DIGITUNDER', barrier: b }))],
+  // Admin run: two rounds per pick, never Over 8 / Under 9 / Under 1 / Over 0, no pick again within 3 switches.
+  adminPicker() {
+    const rand = () => { const u = new Uint32Array(1); crypto.getRandomValues(u); return u[0] / 2 ** 32; };
+    return adminSequence(this.allPicks(), { rand });
+  },
   randomPick() {
     const all = this.allPicks(), u = new Uint32Array(1);
     crypto.getRandomValues(u);
@@ -59,7 +64,10 @@ export default {
     const hubDigit = h('b', {}, '–');
     const hubNote = h('small', {}, 'exit digit');
     const wrap = h('div', { class: 'wheel-wrap' }, h('div', { class: 'pointer' }), svg, h('div', { class: 'hub' }, hubDigit, hubNote));
-    const host = dealer();
+    const host = dealer(); // Marcus or Elena, picked at random
+    // Shift change: after 6–12 spins the other dealer takes over (once the reaction has played out).
+    const nextShift = () => 6 + Math.floor(Math.random() * 7);
+    let spins = 0, shiftAt = nextShift(), shiftTimer = 0;
     stage.append(h('div', { class: 'wheel-row' }, host.el, wrap));
 
     let rot = 0, spinning = false, raf = 0;
@@ -109,9 +117,11 @@ export default {
         wrap.classList.remove('spinning', 'suspense');
         hubDigit.textContent = String(r.exitDigit);
         wrap.classList.add(r.status);
-        host.react(r.status, dur(2600));
+        const hold = dur(r.status === 'won' ? 3000 : 2600);
+        host.react(r.status, hold);
+        if (++spins >= shiftAt) { spins = 0; shiftAt = nextShift(); clearTimeout(shiftTimer); shiftTimer = setTimeout(() => host.shift(), hold + 150); }
       },
-      stop() { spinning = false; crawl = false; cancelAnimationFrame(raf); host.idle(); wrap.classList.remove('spinning', 'suspense'); },
+      stop() { spinning = false; crawl = false; cancelAnimationFrame(raf); clearTimeout(shiftTimer); host.idle(); wrap.classList.remove('spinning', 'suspense'); },
     };
   },
 };
