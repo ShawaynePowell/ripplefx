@@ -573,3 +573,33 @@ test('phones cannot swipe the page sideways, even if something is wider than the
     expect(r.top, route || 'lounge').toBe(0);
   }
 });
+
+test('security: the content policy never blocks the app while playing every table', async ({ page }) => {
+  test.setTimeout(60000);
+  const blocked = [];
+  page.on('console', (m) => { if (/Content Security Policy|Refused to/i.test(m.text())) blocked.push(m.text()); });
+  await boot(page);
+  await signIn(page);
+  for (const g of ['wheel', 'eggs', 'coin', 'reels', 'peak', 'chests']) await playAndCheck(page, g);
+  await page.goto('/?mock=1#/settings');
+  expect(await page.locator('meta[http-equiv="Content-Security-Policy"]').getAttribute('content')).toContain("script-src 'self'");
+  expect(blocked).toEqual([]);
+});
+
+test('security: RippleFX stays blank inside another site\'s frame', async ({ page }) => {
+  await page.setContent('<iframe id="f" src="http://127.0.0.1:5181/?mock=1" width="400" height="600"></iframe>'); // a page on another origin framing the app
+  await expect.poll(() => page.frames().some((x) => x.url().includes('mock=1'))).toBe(true);
+  const f = page.frames().find((x) => x.url().includes('mock=1'));
+  await f.waitForLoadState('load');
+  await page.waitForTimeout(500);
+  expect(await f.evaluate(() => ({ framed: window.RIPPLEFX_FRAMED === true, hidden: getComputedStyle(document.documentElement).display === 'none', app: document.getElementById('app').childElementCount }))).toEqual({ framed: true, hidden: true, app: 0 });
+});
+
+test('security: the token relay must be a secure https address', async ({ page }) => {
+  await boot(page);
+  await page.goto('/?mock=1#/settings');
+  await page.locator('input[name="relayUrl"]').fill('http://example.com/token');
+  await page.locator('input[name="relayUrl"]').press('Enter');
+  await expect(page.locator('.toast')).toContainText('secure https://');
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('decima.test.settings') || localStorage.getItem('decima.settings') || '{}').relayUrl || '')).toBe('');
+});

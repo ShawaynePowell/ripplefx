@@ -1,4 +1,5 @@
 // RippleFX: boot, routing, header, lobby, history, settings, sign-in.
+if (window.RIPPLEFX_FRAMED) throw new Error('RippleFX does not run inside another site.'); // see guard.js
 import { ns, SANDBOX } from './ns.js';
 import { DERIV_APP_ID } from './config.js';
 import { setSound, sfx } from './sound.js';
@@ -260,7 +261,9 @@ function settingsScreen() {
   appForm.addEventListener('submit', (e) => {
     e.preventDefault();
     const v = Object.fromEntries(new FormData(appForm));
-    S.clientId = v.clientId.trim(); S.relayUrl = v.relayUrl.trim(); app.saveSettings(); app.toast('Saved.');
+    const relay = v.relayUrl.trim();
+    if (relay && !Auth.safeRelay(relay)) { app.toast('The token relay must be a secure https:// address.'); return; }
+    S.clientId = v.clientId.trim(); S.relayUrl = relay; app.saveSettings(); app.toast('Saved.');
   });
   return h('main', { class: 'screen settings' }, h('h1', {}, 'Settings'),
     sec('Account', app.account

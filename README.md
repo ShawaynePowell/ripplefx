@@ -3,14 +3,16 @@
 Casino-style tables over real Deriv digit and tick contracts, played with your own Deriv account.
 Every animation lands on the result of Deriv's settled contract, and every table shows its win chance, payout, break-even and Deriv's average cut. Every table has its own synthesised sounds (no audio files), with a mute button on each table and a switch in Settings.
 
-| Table | Deriv contract |
-|---|---|
-| Over/Under Wheel | DIGITOVER / DIGITUNDER, 1 tick |
-| Golden Eggs | DIGITMATCH / DIGITDIFF, 1 tick |
-| Coin Toss | DIGITEVEN / DIGITODD, 1 tick |
-| Five Reels | DIGITOVER / DIGITUNDER, 5 ticks (one reel per tick) |
-| Peak Race | TICKHIGH / TICKLOW (High/Low Ticks), 5 ticks; Deriv ends a lost race early |
-| Treasure Chests | DIGITMATCH / DIGITDIFF, 1 tick |
+| Bot (id) | Scene | Deriv contract |
+|---|---|---|
+| Sunset Spin (`wheel`) | Croupier (Marcus or Simone) spins a wheel | DIGITOVER / DIGITUNDER, 1 tick |
+| Kingston Derby (`eggs`) | Ten-horse race | DIGITMATCH / DIGITDIFF, 1 tick |
+| Island Kick (`coin`) | Penalty into the Even or Odd half of the goal | DIGITEVEN / DIGITODD, 1 tick |
+| Reggae Rollers (`reels`) | Bowling, one bowl per tick; pins down = digit | DIGITOVER / DIGITUNDER, 5 ticks |
+| Trade Winds (`peak`) | Hot-air balloons, one per tick | TICKHIGH / TICKLOW (High/Low Ticks), 5 ticks; Deriv ends a lost race early |
+| Pirate’s Vault (`chests`) | Vault dial clicks to the digit | DIGITMATCH / DIGITDIFF, 1 tick |
+
+The ids are the old table names, kept so saved picks, links and settings survive renames. The four scene games go back to their start a few seconds after each result.
 
 ## Run it
 ```
@@ -50,4 +52,12 @@ git push origin sandbox:main
 
 That fast-forwards live to exactly what was tested. Never commit straight to `main`.
 
-Deriv sign-in: add both site addresses as redirect URLs on your Deriv app, or use an API token in Settings.
+Deriv sign-in: Deriv allows one redirect URL per app, so both sites sign in through the shared return page `https://shawaynepowell.github.io/ripplefx/auth/`, which hands the reply back to the site that started it (same origin only). An API token in Settings also works.
+
+## Security
+- No secrets in the repo: the Deriv app ID in `public/js/config.js` is public by design; tokens live only in the tab's `sessionStorage`.
+- Only the repo owner can push; the Pages workflow runs only on pushes to `main` / `sandbox`, and the `github-pages` environment only accepts those two branches.
+- Content-Security-Policy on both pages: scripts only from this site (the return page allows just its own inline script, by hash).
+- `js/guard.js` refuses to run inside another site's frame (Pages can't send a frame-blocking header).
+- The token relay must be `https://`; the return page never forwards off this origin; sign-in codes are stripped from the address bar at once.
+- Admin tools only hide or show a button; anything a visitor does still trades only their own Deriv account.

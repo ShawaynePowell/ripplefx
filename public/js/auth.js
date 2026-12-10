@@ -41,7 +41,13 @@ export async function startOAuth({ clientId, authorizeUrl = `${AUTH_BASE}/auth`,
  * Deriv's guide prefers doing this from a server; RippleFX has none, so it tries the browser first
  * and, if Deriv refuses that, uses the token relay set in Settings.
  */
+/** A token relay must be https (http only for a relay on this computer, for testing). */
+export function safeRelay(u) {
+  try { const x = new URL(u); return x.protocol === 'https:' || (x.protocol === 'http:' && ['localhost', '127.0.0.1'].includes(x.hostname)); } catch { return false; }
+}
+
 export async function finishOAuth({ tokenUrl = `${AUTH_BASE}/token`, relayUrl = '' } = {}) {
+  if (relayUrl && !safeRelay(relayUrl)) relayUrl = ''; // never send the sign-in code to an insecure address
   const url = new URL(location.href);
   const code = url.searchParams.get('code'), state = url.searchParams.get('state'), err = url.searchParams.get('error');
   if (!code && !err) return null;

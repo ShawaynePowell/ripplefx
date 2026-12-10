@@ -60,10 +60,6 @@ code { font-size: 12px; background: var(--abyss); padding: 2px 6px; border-radiu
 body[data-route="table"] .screen { padding-bottom: 24px; }
 
 /* ---------- navigation: bottom bar on phones and tablets, a rail on desktop ---------- */
-.nav { position: sticky; bottom: 0; z-index: 15; display: flex; justify-content: space-around; padding: 8px 0 max(12px, env(safe-area-inset-bottom)); background: rgba(6,20,23,.94); backdrop-filter: blur(8px); border-top: 1px solid rgba(233,245,241,.08); }
-.nav a { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 12px; font-weight: 600; color: var(--muted); text-decoration: none; padding: 4px 18px; min-height: 44px; justify-content: center; }
-.nav a.on { color: var(--brass); }
-body[data-route="table"] .nav { display: none; }
 /* main menu: top-right button and its dropdown */
 .menu-btn { display: grid; place-items: center; width: 44px; height: 44px; margin-left: 4px; border-radius: 14px; background: var(--deep); box-shadow: inset 0 0 0 1px rgba(233,245,241,.08); flex: none; }
 .menu-btn:hover, .menu-btn[aria-expanded="true"] { background: var(--deep-2); }
@@ -291,11 +287,7 @@ body[data-route="table"] .nav { display: none; }
 @keyframes d-pump-l { to { transform: rotate(-35deg); } }
 @keyframes d-pump-r { to { transform: rotate(35deg); } }
 @keyframes d-spark { 0% { opacity: 0; transform: scale(.6); } 30% { opacity: 1; transform: scale(1.1); } 100% { opacity: 0; transform: scale(1); } }
-@keyframes d-shrug-l { to { transform: rotate(8deg) translateY(-3px); } }
-@keyframes d-shrug-r { to { transform: rotate(-8deg) translateY(-3px); } }
-@keyframes d-palm-l { to { transform: rotate(70deg); } }
-@keyframes d-palm-r { to { transform: rotate(-70deg); } }
-@keyframes d-tilt { to { transform: rotate(-8deg); } }
+
 @media (max-width: 360px) { .dealer { width: 84px; } .wheel-row .wheel-wrap { width: 220px; height: 220px; } }
 
 /* eggs */
@@ -328,7 +320,7 @@ body[data-route="table"] .nav { display: none; }
 .g-peak .crown { fill: var(--brass); stroke: var(--abyss); stroke-width: 2; }
 
 /* treasure chests */
-@keyframes rise { from { transform: translateY(14px); opacity: 0; } }
+
 .g-chests .art { right: 0; top: 0; width: 120px; } .g-chests .box { fill: #8A4B2C; } .g-chests .lid { fill: #A65B33; }
 .g-chests .strap { fill: var(--brass-deep); } .g-chests .coin { fill: var(--brass); stroke: var(--abyss); stroke-width: 2; } .g-chests .shine { fill: rgba(242,184,75,.45); }
 
@@ -454,7 +446,6 @@ hr { border: 0; border-top: 1px solid rgba(233,245,241,.1); }
 /* coin: struck metal with a milled edge */
 
 /* reels: chrome cabinet, glass, lit payline */
-@keyframes pulse-line { to { box-shadow: inset 0 0 0 2px rgba(242,184,75,.3), 0 0 4px rgba(242,184,75,.15); } }
 
 /* peak race: neon track */
 .peak-wrap { background: radial-gradient(80% 60% at 50% 0%, rgba(124,200,255,.18), transparent 70%), linear-gradient(#0E2E36, #24091F); box-shadow: inset 0 0 0 1px rgba(124,200,255,.25); }
@@ -466,7 +457,6 @@ hr { border: 0; border-top: 1px solid rgba(233,245,241,.1); }
 .peak-svg .crown { fill: url(#lk-gold); filter: drop-shadow(0 0 4px rgba(242,184,75,.7)); }
 
 /* treasure chests: wood, brass and a light from inside */
-@keyframes glowpulse { to { transform: scale(1.25); opacity: .7; } }
 
 /* running total for this table (not the account balance) */
 .run { margin: 0 16px 10px; display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 4px 14px; padding: 10px 14px; border-radius: var(--r-md);
@@ -614,7 +604,6 @@ hr { border: 0; border-top: 1px solid rgba(233,245,241,.1); }
   .odds { min-height: 40px; padding: 4px; }
 }
 
-
 /* ---------- dealers: Marcus and Simone ---------- */
 .d-body { position: relative; }
 .dealer { padding-bottom: 18px; }
@@ -679,9 +668,7 @@ hr { border: 0; border-top: 1px solid rgba(233,245,241,.1); }
 @keyframes d-walk-in { from { opacity: 0; transform: translateX(36px); } }
 @media (prefers-reduced-motion: reduce) { .dealer::before, .d-conf, .d-cloud i { animation: none; } }
 
-
 .dealer-svg .s-brow { fill: #120806; stroke: none; }
-
 
 /* ---------- Ripple Furlong: ten horses race; Deriv's exit digit crosses the line first ---------- */
 .course { position: relative; margin-top: 30px; width: min(100% - 24px, 380px); padding: 10px 10px 8px; border-radius: var(--r-lg); overflow: hidden;
