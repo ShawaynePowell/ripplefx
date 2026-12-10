@@ -17,7 +17,11 @@ export function h(tag, attrs = {}, ...kids) {
 export const svgNS = 'http://www.w3.org/2000/svg';
 export function s(tag, attrs = {}, ...kids) {
   const el = document.createElementNS(svgNS, tag);
-  for (const [k, v] of Object.entries(attrs)) if (v !== null && v !== undefined) el.setAttribute(k, v);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (v === null || v === undefined) continue;
+    if (k === 'html') el.innerHTML = v; // SVG markup, parsed in the SVG namespace
+    else el.setAttribute(k, v);
+  }
   for (const kid of kids.flat()) if (kid) el.append(kid.nodeType ? kid : document.createTextNode(String(kid)));
   return el;
 }

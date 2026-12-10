@@ -281,10 +281,10 @@ function oddsScreen() {
   const rows = [
     ['Riptide (wheel)', 'Digit Over / Under', 'Count the winning digits: Over 5 wins on 6, 7, 8, 9, so 40%.'],
     ['Ripple Furlong (horse race)', 'Digit Matches / Differs', 'Matches wins on 1 digit (10%), Differs on 9 (90%).'],
-    ['Parity (coin)', 'Digit Even / Odd', '5 digits each: 50%.'],
-    ['Cascade (reels)', 'Digit Over / Under, 5 ticks', 'Only the exit tick counts, so the same as Riptide.'],
-    ['Crest (race)', 'High / Low Ticks, 5 ticks', 'Roughly 1 in 5, a bit more for the first and last tick. We price all five picks and show the fair split.'],
-    ['Bounty (chests)', 'Digit Matches / Differs', 'Matches wins on 1 digit (10%), Differs on 9 (90%).'],
+    ['Parity (penalty shootout)', 'Digit Even / Odd', '5 digits each: 50%.'],
+    ['Cascade (bowling)', 'Digit Over / Under, 5 ticks', 'Only the exit tick counts, so the same as Riptide.'],
+    ['Crest (balloons)', 'High / Low Ticks, 5 ticks', 'Roughly 1 in 5, a bit more for the first and last tick. We price all five picks and show the fair split.'],
+    ['Bounty (safe)', 'Digit Matches / Differs', 'Matches wins on 1 digit (10%), Differs on 9 (90%).'],
   ];
   return h('main', { class: 'screen odds-page' },
     h('a', { class: 'back', href: '#/', 'aria-label': 'Back to tables' }, '‹'),

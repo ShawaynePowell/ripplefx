@@ -1,18 +1,21 @@
-// Treasure Chests → DIGITMATCH / DIGITDIFF, 1 tick. Ten chests numbered 0–9; the chest of Deriv's exit digit opens.
-import { h, sleep, dur } from '../fx.js';
+// Bounty's safe → DIGITMATCH / DIGITDIFF, 1 tick. A vault dial numbered 0–9 spins while Deriv settles, clicks to
+// a stop on Deriv's exit digit, and the door swings open: gold inside on a win, an empty vault on a loss.
+// (The id stays 'chests' so saved picks and links keep working.)
+import { h, s, sleep, dur, tween } from '../fx.js';
 import { contractLabel } from '../odds.js';
 import { seg, digitRow } from './controls.js';
 import { sfx } from '../sound.js';
 import { useLooks } from './looks.js';
 
-const chestSvg = (d) => `<svg viewBox="0 0 64 60" aria-hidden="true">
-  <g class="lid"><path d="M6 24 C6 10 18 6 32 6 C46 6 58 10 58 24 Z" class="wood"/><path d="M6 24 C6 10 18 6 32 6 C46 6 58 10 58 24" class="band"/><rect x="29" y="6" width="6" height="18" class="strap"/></g>
-  <g class="glow"><circle cx="32" cy="24" r="18" class="shine"/><circle cx="32" cy="22" r="11" class="coin"/><text x="32" y="27" class="cnum">${d}</text></g>
-  <rect x="6" y="24" width="52" height="30" rx="4" class="wood"/><rect x="29" y="24" width="6" height="30" class="strap"/>
-  <rect x="25" y="28" width="14" height="12" rx="3" class="lock"/><text x="32" y="52" class="dnum">${d}</text></svg>`;
+const CX = 150, CY = 120;
+// The dial's turn that puts digit d under the pointer at the top, after at least `turns` full turns from `from`.
+export function dialTurn(from, d, turns = 1) {
+  const target = -d * 36;
+  return from + turns * 360 + ((target - from) % 360 + 360) % 360;
+}
 
 export default {
-  id: 'chests', name: 'Bounty', kind: 'Digit Matches / Differs', ticks: 1, chance: '10% or 90%', short: 'Ten chests, the last digit opens one', tone: 'porcelain', verb: 'Open',
+  id: 'chests', name: 'Bounty', kind: 'Digit Matches / Differs', ticks: 1, chance: '10% or 90%', short: 'A vault dial clicks to the last digit, then the door swings open', tone: 'porcelain', verb: 'Crack',
   market: '1HZ10V',
   initial: () => ({ type: 'DIGITMATCH', barrier: 7 }),
   spec: (p) => ({ contract_type: p.type, barrier: p.barrier, duration: 1 }),
@@ -20,40 +23,86 @@ export default {
   controls(p, set) {
     return [
       seg([{ value: 'DIGITMATCH', label: 'Matches' }, { value: 'DIGITDIFF', label: 'Differs' }], p.type, (type) => set({ ...p, type }), 'Matches or differs'),
-      digitRow(p.type, p.barrier, (barrier) => set({ ...p, barrier }), { label: 'Your chest' }),
+      digitRow(p.type, p.barrier, (barrier) => set({ ...p, barrier }), { label: 'Your number' }),
     ];
   },
   mount(stage, ctx) {
     useLooks();
-    const chests = [];
-    const vault = h('div', { class: 'vault' });
-    for (let d = 0; d < 10; d++) {
-      const c = h('button', { type: 'button', class: 'chest', 'data-digit': d, 'aria-label': `Chest ${d}`, html: chestSvg(d), onclick: () => ctx.setPick?.({ barrier: d }) });
-      c.style.setProperty('--i', d);
-      chests.push(c); vault.append(c);
+    const nums = [];
+    const dial = s('g', { class: 'dial' });
+    dial.append(s('circle', { cx: CX, cy: CY, r: 56, class: 'dial-face' }));
+    for (let k = 0; k < 60; k++) {
+      const a = (k * 6 - 90) * Math.PI / 180, r1 = k % 6 ? 51 : 47;
+      dial.append(s('line', { x1: CX + 54 * Math.cos(a), y1: CY + 54 * Math.sin(a), x2: CX + r1 * Math.cos(a), y2: CY + r1 * Math.sin(a), class: 'dial-tick' }));
     }
-    stage.append(vault);
-    let shakes = 0;
-    const quiet = () => { clearInterval(shakes); shakes = 0; };
+    for (let d = 0; d < 10; d++) {
+      const a = (d * 36 - 90) * Math.PI / 180;
+      const g = s('g', { class: 'dial-n', 'data-digit': d, transform: `translate(${CX + 37 * Math.cos(a)} ${CY + 37 * Math.sin(a)})` },
+        s('circle', { r: 9.5 }), s('text', { y: 4.4 }, String(d)));
+      g.addEventListener('click', () => ctx.setPick?.({ barrier: d }));
+      nums.push(g); dial.append(g);
+    }
+    dial.append(s('circle', { cx: CX, cy: CY, r: 17, class: 'dial-knob' }), s('path', { d: `M${CX - 3} ${CY - 15} L${CX + 3} ${CY - 15} L${CX + 2} ${CY - 4} L${CX - 2} ${CY - 4} Z`, class: 'dial-grip' }));
+    const bolts = [];
+    for (let k = 0; k < 12; k++) { const a = k * 30 * Math.PI / 180; bolts.push(s('circle', { cx: CX + 84 * Math.cos(a), cy: CY + 84 * Math.sin(a), r: 4, class: 'bolt' })); }
+    const door = s('g', { class: 'door' },
+      s('circle', { cx: CX, cy: CY, r: 94, class: 'door-ring' }), s('circle', { cx: CX, cy: CY, r: 76, class: 'door-face' }), ...bolts, dial,
+      s('path', { d: `M${CX + 94} ${CY - 22} L${CX + 108} ${CY - 22} L${CX + 108} ${CY + 22} L${CX + 94} ${CY + 22} Z`, class: 'hinge' }));
+    const loot = s('g', { class: 'loot', html: `
+      <path d="M112 156 L188 156 L182 142 L118 142 Z M120 142 L180 142 L174 128 L126 128 Z M130 128 L170 128 L164 114 L136 114 Z" class="bar"/>
+      <path d="M118 142 L182 142 M126 128 L174 128 M136 114 L164 114" class="bar-line"/>
+      <circle cx="104" cy="152" r="7" class="gold-coin"/><circle cx="196" cy="150" r="8" class="gold-coin"/><circle cx="186" cy="158" r="6" class="gold-coin"/>
+      <path d="M196 70 l3 8 l8 3 l-8 3 l-3 8 l-3 -8 l-8 -3 l8 -3 z" class="sparkle"/>` });
+    const empty = s('g', { class: 'empty-vault', html: '<path d="M88 160 Q150 150 212 160" class="dust"/><text x="150" y="140" class="empty-txt">empty</text>' });
+    const vaultDigit = s('text', { x: CX, y: 100, class: 'vault-digit' }, '');
+    const svg = s('svg', { viewBox: '0 0 300 240', class: 'safe-svg', 'aria-hidden': 'true' },
+      s('rect', { x: 46, y: 16, width: 208, height: 208, rx: 18, class: 'wall' }),
+      s('circle', { cx: CX, cy: CY, r: 90, class: 'inside' }), s('path', { d: 'M70 160 L230 160', class: 'shelf' }), loot, empty, vaultDigit,
+      door,
+      s('path', { d: `M${CX - 8} 14 L${CX + 8} 14 L${CX} 28 Z`, class: 'safe-pointer' }));
+    const wrap = h('div', { class: 'safe' }, svg);
+    stage.append(wrap);
+    let rot = 0, raf = 0, clicks = 0, lastNotch = 0;
+    const apply = () => {
+      dial.setAttribute('transform', `rotate(${rot} ${CX} ${CY})`);
+      nums.forEach((n) => n.querySelector('text').setAttribute('transform', `rotate(${-rot})`));
+      const notch = Math.floor(rot / 36);
+      if (notch !== lastNotch) { lastNotch = notch; sfx('tick'); }
+    };
+    apply();
+    const quiet = () => { cancelAnimationFrame(raf); raf = 0; clearInterval(clicks); clicks = 0; };
     return {
-      pick(p) { chests.forEach((c, d) => c.classList.toggle('picked', d === p.barrier)); vault.dataset.type = p.type; },
+      pick(p) {
+        nums.forEach((n, d) => {
+          const mine = d === p.barrier;
+          n.classList.toggle('picked', mine);
+          n.classList.toggle('winning', p.type === 'DIGITMATCH' ? mine : !mine);
+        });
+      },
       wait() {
-        chests.forEach((c) => c.classList.remove('open', 'dim', 'won', 'lost'));
-        vault.classList.remove('done');
-        vault.classList.add('rattle');
-        quiet(); sfx('rattle'); shakes = setInterval(() => sfx('rattle'), 350);
+        quiet();
+        wrap.classList.remove('open', 'won', 'lost');
+        nums.forEach((n) => n.classList.remove('landed'));
+        wrap.classList.add('ready');
+        // Safe-cracker's turn: the dial sweeps one way, then the other, listening for the click, while Deriv settles.
+        const t0 = performance.now(), base = rot;
+        const step = (now) => { const t = (now - t0) / 1000; rot = base + Math.sin(t * 1.6) * 150 + t * 40; apply(); raf = requestAnimationFrame(step); };
+        raf = requestAnimationFrame(step);
       },
       async land(r) {
-        vault.classList.remove('rattle'); quiet();
+        quiet(); wrap.classList.remove('ready');
+        const from = rot, to = dialTurn(from, r.exitDigit, 1);
+        await tween(dur(1100), (t) => { rot = from + (to - from) * t; apply(); }, (t) => 1 - (1 - t) ** 3);
+        rot = to; apply();
+        sfx('clunk');
+        nums[r.exitDigit].classList.add('landed');
+        vaultDigit.textContent = String(r.exitDigit);
+        await sleep(dur(450));
         sfx('creak');
-        const c = chests[r.exitDigit];
-        c.classList.add('open', r.status);
-        await sleep(dur(200));
-        chests.forEach((x, d) => { if (d !== r.exitDigit) x.classList.add('dim'); });
-        vault.classList.add('done');
-        await sleep(dur(600));
+        wrap.classList.add('open', r.status);
+        await sleep(dur(650));
       },
-      stop() { vault.classList.remove('rattle'); quiet(); },
+      stop() { quiet(); wrap.classList.remove('ready'); },
     };
   },
 };

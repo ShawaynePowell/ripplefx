@@ -111,39 +111,37 @@ test('Ripple Furlong: the horse of the exit digit wins the race', async ({ page 
   expect(await page.locator('.lane[data-digit="4"] .horse').evaluate((el) => el.style.getPropertyValue('--p'))).toBe('1.0000'); // on the line
 });
 
-test('Parity (coin) shows the losing face honestly', async ({ page }) => {
+test('Parity (penalty) puts the ball in the half of the exit digit, honestly a loss here', async ({ page }) => {
   await boot(page);
   await signIn(page);
   await page.evaluate(() => { window.__mock.cfg.nextDigits = Array(40).fill(3); });
   const r = await playAndCheck(page, 'coin'); // default pick: Even
   expect(r.won).toBe(false);
-  await expect(page.locator('.coin .odd b')).toHaveText('3');
-  await expect(page.locator('.coin-wrap')).toHaveClass(/lost/);
+  await expect(page.locator('.pitch .ball-num')).toHaveText('3');
+  await expect(page.locator('.pitch .half.odd')).toHaveClass(/scored/);
+  await expect(page.locator('.pitch .half.even')).not.toHaveClass(/scored/);
+  await expect(page.locator('.pitch')).toHaveClass(/lost/);
 });
 
-test('Cascade (five reels) stop on the contract ticks, the fifth decides', async ({ page }) => {
+test('Cascade (bowling): five bowls show the contract ticks; the fifth decides and knocks down that many pins', async ({ page }) => {
   await boot(page);
   await signIn(page);
   await page.evaluate(() => { window.__mock.cfg.nextDigits = Array.from({ length: 60 }, (_, i) => [0, 3, 1, 4, 2, 1, 0][i % 7]); }); // mixed digits, all under 5
   const r = await playAndCheck(page, 'reels'); // Under 5
   expect(r.won).toBe(true);
-  await expect(page.locator('.reel.stopped')).toHaveCount(5);
-  await expect(page.locator('.reel.decider')).toHaveClass(/hit/);
-  // what sits on the payline is exactly the contract's ticks
-  const shown = await page.evaluate(() => {
-    const pl = document.querySelector('.payline').getBoundingClientRect();
-    const y = pl.top + pl.height / 2;
-    return [...document.querySelectorAll('.reel')].map((r) => [...r.querySelectorAll('.strip span')].find((s) => { const b = s.getBoundingClientRect(); return b.top <= y && b.bottom >= y; })?.textContent);
-  });
+  await expect(page.locator('.frame.done')).toHaveCount(5);
+  await expect(page.locator('.frame.decider')).toHaveClass(/hit/);
+  const shown = await page.locator('.frame b').allTextContents();
   const ticks = await page.evaluate(() => window.__mock.contracts.at(-1).ticks.map((t) => t.quote.toFixed(2).slice(-1)));
-  expect(shown).toEqual(ticks.slice(-5));
+  expect(shown).toEqual(ticks.slice(-5)); // each frame is exactly that tick's last digit
+  await expect(page.locator('.alley .pin.down')).toHaveCount(r.digit); // the last bowl's pins down = Deriv's exit digit
 });
 
-test('Crest (peak race) crowns the real highest tick and prices all five picks', async ({ page }) => {
+test('Crest (balloons) crowns the real highest tick and prices all five picks', async ({ page }) => {
   await boot(page);
   await signIn(page);
   await page.goto('/?mock=1#/t/peak');
-  await page.getByRole('radio', { name: 'Runner 3' }).click();
+  await page.getByRole('radio', { name: 'Balloon 3' }).click();
   await expect(page.locator('.odds span').first()).toHaveText('fair chance (est.)');
   await expect(page.locator('.cost')).toContainText('all five picks');
   await expect.poll(() => page.evaluate(() => new Set(window.__mock.sent.filter((s) => s.req.proposal && s.req.contract_type === 'TICKHIGH').map((s) => s.req.selected_tick)).size)).toBe(5);
@@ -157,7 +155,7 @@ test('Crest (peak race) crowns the real highest tick and prices all five picks',
   if (c.q.length < 5) await expect(page.locator('.peak-note')).toContainText('Deriv ended the race');
 });
 
-test('Crest (peak race): a race Deriv ends early is shown as ended, not padded', async ({ page }) => {
+test('Crest (balloons): a race Deriv ends early is shown as ended, not padded', async ({ page }) => {
   test.setTimeout(60000);
   await boot(page);
   await signIn(page);
@@ -173,16 +171,21 @@ test('Crest (peak race): a race Deriv ends early is shown as ended, not padded',
   await expect(page.locator('.peak-note')).toContainText(`after ${n} tick`);
 });
 
-test('Bounty (treasure chests) opens the chest of the exit digit', async ({ page }) => {
+test('Bounty (safe): the dial stops on the exit digit and the door opens', async ({ page }) => {
   await boot(page);
   await signIn(page);
   await page.goto('/?mock=1#/t/chests');
-  await page.getByRole('radio', { name: 'Your chest 6' }).click();
+  await page.getByRole('radio', { name: 'Your number 6' }).click();
   await page.evaluate(() => { window.__mock.cfg.nextDigits = Array(40).fill(2); });
   const r = await playAndCheck(page, 'chests'); // Matches 6, exit 2
   expect(r.won).toBe(false);
-  await expect(page.locator('.chest[data-digit="2"]')).toHaveClass(/open/);
-  await expect(page.locator('.chest.open')).toHaveCount(1);
+  await expect(page.locator('.dial-n[data-digit="2"]')).toHaveClass(/landed/);
+  await expect(page.locator('.dial-n.landed')).toHaveCount(1);
+  await expect(page.locator('.safe')).toHaveClass(/open/);
+  await expect(page.locator('.safe .vault-digit')).toHaveText('2');
+  // the dial really turned digit 2 to the pointer at the top
+  const rot = await page.locator('.safe .dial').evaluate((el) => Number(el.getAttribute('transform').match(/rotate\(([-\d.]+)/)[1]));
+  expect(((rot % 360) + 360) % 360).toBeCloseTo(((-2 * 36) % 360 + 360) % 360, 5);
 });
 
 test('auto-play stops at take-profit and records every round', async ({ page }) => {
