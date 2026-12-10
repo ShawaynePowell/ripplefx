@@ -21,7 +21,8 @@
 }
 * { box-sizing: border-box; margin: 0; }
 [hidden] { display: none !important; }
-html { background: #030C0E; }
+html { background: #030C0E; overflow-x: hidden; } /* no sideways swipe on phones: iPhone Safari only honours this on html */
+body, #app { overflow-x: clip; } /* clip, not hidden: hidden would make body a scroll box and break the sticky top bar */
 body {
   font-family: var(--body); color: var(--foam); background: var(--abyss);
   min-height: 100dvh; -webkit-font-smoothing: antialiased;

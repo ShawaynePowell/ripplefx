@@ -559,3 +559,17 @@ test('after each result the four scene games go back to their start (odds and pa
   await expect(page.locator('.peak-svg .tether')).toHaveCount(5);
   expect(await page.locator('.peak-svg .tether').evaluateAll((els) => els.every((e) => e.getAttribute('y2') === '200'))).toBe(true); // all back on the field
 });
+
+test('phones cannot swipe the page sideways, even if something is wider than the screen; the top bar still sticks', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 700 });
+  await boot(page);
+  for (const route of ['', '#/history', '#/settings', '#/t/wheel', '#/t/coin', '#/t/chests']) {
+    await page.goto(`/?mock=1${route}`);
+    await page.evaluate(() => { const d = document.createElement('div'); d.style.cssText = 'width:700px;height:4px'; document.querySelector('main, .screen, .view').append(d); });
+    await page.evaluate(() => window.scrollTo(400, 600));
+    const r = await page.evaluate(() => ({ x: window.scrollX, sw: document.documentElement.scrollWidth, vw: document.documentElement.clientWidth, top: document.querySelector('.top').getBoundingClientRect().top }));
+    expect(r.x, route || 'lounge').toBe(0);
+    expect(r.sw, route || 'lounge').toBeLessThanOrEqual(r.vw);
+    expect(r.top, route || 'lounge').toBe(0);
+  }
+});
